@@ -3893,6 +3893,10 @@
                             "type": "Pallet"
                           }
                         ],
+                        "minimumOrderQuantity": {
+                          "quantity": 120,
+                          "unit": "Case"
+                        },
                         "reeferSettings": {
                           "minTemperature": 34,
                           "maxTemperature": 38,
@@ -4026,6 +4030,10 @@
                     }
                   }
                 ],
+                "minimumOrderQuantity": {
+                  "quantity": 2,
+                  "unit": "Pallet"
+                },
                 "reeferSettings": {
                   "minTemperature": 32,
                   "maxTemperature": 40,
@@ -4051,6 +4059,41 @@
                 },
                 "example": {
                   "sku": "A01-COFFEE"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid, such as a minimum order quantity whose unit isn't in the item's packaging. Nothing is saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "statusCode": {
+                      "type": "integer",
+                      "description": "HTTP status code of the response."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "What to fix in the request."
+                    },
+                    "userFacingMessages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    },
+                    "detail": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "example": {
+                  "statusCode": 400,
+                  "message": "SKU A01-COFFEE: Case isn't in Packaging Information. Use pallet, or add case there first.",
+                  "userFacingMessages": [],
+                  "detail": {}
                 }
               }
             }
@@ -8440,8 +8483,48 @@
             },
             "description": "Optional packaging information for the parent item. When provided, the hierarchy must include a Pallet level. Nested variants do not accept or inherit packaging."
           },
+          "minimumOrderQuantity": {
+            "$ref": "#/components/schemas/MinimumOrderQuantity"
+          },
           "reeferSettings": {
             "$ref": "#/components/schemas/ReeferSettings"
+          }
+        }
+      },
+      "MinimumOrderQuantity": {
+        "type": "object",
+        "description": "Optional minimum order quantity for the item, such as at least 120 cases. It doesn't require ordering in multiples. Omit it to keep the saved minimum; this API doesn't clear a saved minimum.",
+        "required": [
+          "quantity",
+          "unit"
+        ],
+        "properties": {
+          "quantity": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "Smallest quantity that can be ordered, counted in `unit`. Must be greater than 0; decimals are allowed."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "Each",
+              "Bottle",
+              "Bag",
+              "Pack",
+              "Tray",
+              "Case",
+              "Carton",
+              "Pallet",
+              "Skid",
+              "Roll",
+              "Pail",
+              "Drum",
+              "Tote",
+              "Kd",
+              "Poly"
+            ],
+            "description": "Unit of `quantity`. It must be a `type` or `parentType` in the item's saved packaging or in `packaging` in the same request. Otherwise, Create or Update Items lists the SKU in `failures` and Update Item by SKU returns 400; the item isn't saved."
           }
         }
       },
