@@ -629,7 +629,7 @@
           "shipper-webhooks"
         ],
         "summary": "Tenders Updated",
-        "description": "Webhook payload sent when tenders are created, accepted, or BOLs are generated. Tender webhooks are sent when a tender reaches one of the following statuses: BOL Created, Carrier Selected, or Tendered. The `loadNumber` field is optional at this stage: some carriers do not return a load number until the tender is accepted. Before acceptance, Owlery only sends `loadNumber` when a real load number is already available, or when Universal Shipment ID enforcement is enabled for a supported Manual/EDI-style tender and the carrier/source tender identifier is intentionally used as the Owlery load number. Price objects use cents for amounts in the smallest currency unit. The total field is a deprecated compatibility alias with the same value; new consumers should use cents.",
+        "description": "Webhook payload sent when tenders are created, accepted, or BOLs are generated. Tender webhooks are sent when a tender reaches one of the following statuses: BOL Created, Carrier Selected, or Tendered. The `loadNumber` field is optional at this stage: some carriers do not return a load number until the tender is accepted. Before acceptance, Owlery only sends `loadNumber` when a real load number is already available, or when Universal Shipment ID enforcement is enabled for a supported Manual/EDI-style tender and the carrier/source tender identifier is intentionally used as the Owlery load number. The tendered carrier price is provided in `price.total` as an integer amount in cents (for example, 125000 means USD 1,250.00 when `currencyCode` is USD). This is the total for the tender, not an allocation per order. Match `orders[].orderNumber` to the `orderNumber` supplied in Create a Plan.",
         "operationId": "webhookTendersUpdated",
         "security": [],
         "requestBody": {
@@ -787,9 +787,8 @@
                         }
                       ],
                       "price": {
-                        "cents": 125000,
-                        "currencyCode": "USD",
-                        "total": 125000
+                        "total": 125000,
+                        "currencyCode": "USD"
                       },
                       "lineItems": [
                         {
@@ -1077,9 +1076,8 @@
                         }
                       ],
                       "price": {
-                        "cents": 125000,
-                        "currencyCode": "USD",
-                        "total": 125000
+                        "total": 125000,
+                        "currencyCode": "USD"
                       },
                       "lineItems": [
                         {
@@ -1368,9 +1366,8 @@
                         }
                       ],
                       "price": {
-                        "cents": 125000,
-                        "currencyCode": "USD",
-                        "total": 125000
+                        "total": 125000,
+                        "currencyCode": "USD"
                       },
                       "lineItems": [
                         {
@@ -4914,7 +4911,7 @@
         "summary": "Quote Write-back",
         "operationId": "webhookQuoteWriteBack",
         "security": [],
-        "description": "Owlery posts one object to each configured QuoteWriteBack endpoint after a user confirms Record Freight Cost and the existing recording flow succeeds. ERP failures retain their existing behavior and prevent this event. A delivery failure does not undo saved pricing. The payload includes the complete Tender contract: id remains the quote response/tender ID, price remains the awarded carrier cost in cents, and updatedAtInMs remains the tender status time. Customer charges are separate. Order mappings and order-linked item references are limited to the eligible parent orders used for freight recording. Source order numbers do not replace customer order/line references. No load is required; unavailable linkedLoad or trackingUrl fields are omitted, not null. Creating a load later does not automatically send another event. Respond with any 2xx status within 10 seconds to acknowledge the event. Timeouts, network errors, 5xx and 429 responses are retried after 3, 9, 27, 81 and 243 minutes, then every 10 hours, for up to 10 retries over about 56 hours. Redirects and other non-2xx responses end retries for that endpoint. Each endpoint is retried independently, and a user can resend the event to endpoints that have not acknowledged it, including after retries end. Retries and resends carry the same eventId and payload, so the same event may arrive more than once; use eventId to ignore duplicates. Recording freight cost again for the same quote creates a new event and stops retries and resends of older events, but an older event already being sent can still arrive after the newer one. Ignore an event whose occurredAt is earlier than one already applied for the same quote.id. Price objects use cents for amounts in the smallest currency unit. The total field is a deprecated compatibility alias with the same value; new consumers should use cents. Events saved before cents was introduced retain their original payload on retries and resends.",
+        "description": "Owlery posts one object to each configured QuoteWriteBack endpoint after a user confirms Record Freight Cost and the existing recording flow succeeds. ERP failures retain their existing behavior and prevent this event. A delivery failure does not undo saved pricing. The payload includes the complete Tender contract: id remains the quote response/tender ID, price remains the awarded carrier cost in cents, and updatedAtInMs remains the tender status time. Customer charges are separate. Order mappings and order-linked item references are limited to the eligible parent orders used for freight recording. Source order numbers do not replace customer order/line references. No load is required; unavailable linkedLoad or trackingUrl fields are omitted, not null. Creating a load later does not automatically send another event. Respond with any 2xx status within 10 seconds to acknowledge the event. Timeouts, network errors, 5xx and 429 responses are retried after 3, 9, 27, 81 and 243 minutes, then every 10 hours, for up to 10 retries over about 56 hours. Redirects and other non-2xx responses end retries for that endpoint. Each endpoint is retried independently, and a user can resend the event to endpoints that have not acknowledged it, including after retries end. Retries and resends carry the same eventId and payload, so the same event may arrive more than once; use eventId to ignore duplicates. Recording freight cost again for the same quote creates a new event and stops retries and resends of older events, but an older event already being sent can still arrive after the newer one. Ignore an event whose occurredAt is earlier than one already applied for the same quote.id.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4968,8 +4965,7 @@
                     ],
                     "price": {
                       "total": 42500,
-                      "currencyCode": "USD",
-                      "cents": 42500
+                      "currencyCode": "USD"
                     },
                     "broker": {
                       "name": "Example Carrier",
@@ -4991,8 +4987,7 @@
                         "orderNumber": "SHIP-001",
                         "price": {
                           "total": 50000,
-                          "currencyCode": "USD",
-                          "cents": 50000
+                          "currencyCode": "USD"
                         }
                       }
                     ],
@@ -5049,8 +5044,7 @@
                     ],
                     "price": {
                       "total": 42500,
-                      "currencyCode": "USD",
-                      "cents": 42500
+                      "currencyCode": "USD"
                     },
                     "broker": {
                       "name": "Example Carrier",
@@ -5072,8 +5066,7 @@
                         "orderNumber": "SHIP-001",
                         "price": {
                           "total": 50000,
-                          "currencyCode": "USD",
-                          "cents": 50000
+                          "currencyCode": "USD"
                         }
                       }
                     ]
@@ -5124,8 +5117,7 @@
                     ],
                     "price": {
                       "total": 42500,
-                      "currencyCode": "USD",
-                      "cents": 42500
+                      "currencyCode": "USD"
                     },
                     "broker": {
                       "name": "Example Carrier",
@@ -5947,20 +5939,15 @@
           },
           "price": {
             "type": "object",
-            "description": "Carrier quote price in cents. Use cents; total is a deprecated compatibility alias with the same value.",
+            "description": "Tendered carrier price for the entire tender, in cents.",
             "required": [
-              "cents",
+              "total",
               "currencyCode"
             ],
             "properties": {
-              "cents": {
-                "type": "number",
-                "description": "Carrier cost in cents."
-              },
               "total": {
                 "type": "number",
-                "deprecated": true,
-                "description": "Deprecated alias of cents, retained for compatibility. Use cents."
+                "description": "Total carrier price in cents. For example, 125000 represents USD 1,250.00 when currencyCode is USD."
               },
               "currencyCode": {
                 "type": "string",
@@ -10613,24 +10600,19 @@
           },
           "price": {
             "type": "object",
-            "description": "Carrier quote price in cents. Use cents; total is a deprecated compatibility alias with the same value.",
+            "description": "Awarded carrier quote price, distinct from customer freight charges.",
             "required": [
-              "cents",
+              "total",
               "currencyCode"
             ],
             "properties": {
-              "cents": {
-                "type": "number",
-                "description": "Carrier cost in cents."
-              },
               "total": {
                 "type": "number",
-                "deprecated": true,
-                "description": "Deprecated alias of cents, retained for compatibility. Use cents."
+                "description": "Awarded carrier cost in cents."
               },
               "currencyCode": {
                 "type": "string",
-                "description": "ISO 4217 currency code."
+                "description": "Currency code, such as USD."
               }
             }
           },
@@ -10778,18 +10760,13 @@
                 "price": {
                   "type": "object",
                   "required": [
-                    "cents",
+                    "total",
                     "currencyCode"
                   ],
                   "properties": {
-                    "cents": {
-                      "type": "number",
-                      "description": "Recorded customer freight charge in cents."
-                    },
                     "total": {
                       "type": "number",
-                      "description": "Deprecated alias of cents, retained for compatibility. Use cents.",
-                      "deprecated": true
+                      "description": "Recorded customer freight charge in cents."
                     },
                     "currencyCode": {
                       "type": "string",
