@@ -673,7 +673,7 @@
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "For N1*BT, send the Bill-To code configured with Owlery when ISA08 is ODFLOWLERY or ODFLOWLERYT. The code is optional when ISA08 identifies the shipper."
+              "fieldDescription": "The Bill-To code is optional when ISA08 identifies the shipper. Owlery has deprecated legacy routing through shared receiver IDs. If you still use ODFLOWLERY or ODFLOWLERYT in ISA08, include the configured Bill-To code in N1*BT (N104)."
             }
           ]
         },
