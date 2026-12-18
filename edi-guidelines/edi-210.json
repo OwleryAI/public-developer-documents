@@ -658,7 +658,7 @@
               "minLength": 1,
               "maxLength": 2,
               "dataType": "ID",
-              "fieldDescription": "Include the qualifier only when sending N104.",
+              "fieldDescription": "Send ZZ when supplying N104. Otherwise omit N103.",
               "allowedValues": [
                 {
                   "value": "ZZ",
@@ -669,11 +669,11 @@
             {
               "fieldId": "N104",
               "fieldName": "Identification Code",
-              "usage": "O",
+              "usage": "C",
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "Bill-To code (optional)."
+              "fieldDescription": "For N1*BT, send the Bill-To code configured with Owlery when ISA08 is ODFLOWLERY or ODFLOWLERYT. The code is optional when ISA08 identifies the shipper."
             }
           ]
         },
