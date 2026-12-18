@@ -1267,7 +1267,7 @@
           "minLength": 1,
           "maxLength": 10,
           "dataType": "R",
-          "fieldDescription": "Total shipment weight in pounds (L312 = L)."
+          "fieldDescription": "Total shipment weight. Use L312 to read the unit. Owlery currently sends pounds (L)."
         },
         {
           "fieldId": "L302",
@@ -1302,6 +1302,10 @@
           "dataType": "ID",
           "fieldDescription": "Code specifying the weight unit",
           "allowedValues": [
+            {
+              "value": "K",
+              "label": "Kilograms"
+            },
             {
               "value": "L",
               "label": "Pounds"
