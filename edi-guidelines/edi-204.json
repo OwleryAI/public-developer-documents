@@ -7,7 +7,7 @@
   "implementationNotes": [
     {
       "topic": "Shipment ID across transactions",
-      "description": "B204 stays the same for a new tender (00), update (04) and cancellation (01) of the same load. Return it unchanged in B1002 on the 214 and B303 on the 210."
+      "description": "B204 stays the same for a new tender (00), update (04) and cancellation (01) of the same load. Return it unchanged in B102 on the 990, B1002 on the 214 and B303 on the 210."
     },
     {
       "topic": "Tender response",
@@ -15,7 +15,7 @@
     },
     {
       "topic": "Stops and requirements",
-      "description": "A load can have multiple pickups (LD) and deliveries (UL). Read each S5 loop in sequence. G62 times are local to the stop. AT5 describes the service mode. Check stop-level NTE*REQ notes for requirements such as liftgate service."
+      "description": "A load can have multiple pickups (LD) and deliveries (UL). Read each S5 loop in sequence. G62 times are local to the stop. AT5 describes the service mode. Check stop-level NTE notes for requirements such as liftgate service."
     },
     {
       "topic": "References",
@@ -973,7 +973,7 @@
               "minLength": 1,
               "maxLength": 7,
               "dataType": "N0",
-              "fieldDescription": "Pallet count for this LAD segment (LAD01 = PLT). No separate piece count is sent."
+              "fieldDescription": "Pallet count for this LAD segment (LAD01 = PLT). No separate piece count is sent. LAD segments repeat on pickup and delivery stops, so use L301 for the shipment total."
             },
             {
               "fieldId": "LAD05",

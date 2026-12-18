@@ -11,7 +11,7 @@
     },
     {
       "topic": "Invoice amounts",
-      "description": "Send B307, L104 and L305 in cents without a decimal point (N2). For example, send 125000 for $1,250.00. Include linehaul, fuel, accessorials and discounts. The sum of the L104 amounts should equal both B307 and L305."
+      "description": "Send B307, L104 and L305 in cents without a decimal point (N2). For example, send 125000 for $1,250.00. A decimal point is not rejected: 1250.00 is read as $12.50. Include linehaul, fuel and accessorial charges. The L104 amounts should add up to L305 and B307. Owlery uses L305 as the invoice total."
     }
   ],
   "definitions": [
@@ -381,7 +381,7 @@
           "minLength": 1,
           "maxLength": 12,
           "dataType": "N2",
-          "fieldDescription": "Net amount due in cents after all charges and discounts."
+          "fieldDescription": "Net amount due in cents."
         },
         {
           "fieldId": "B308",
@@ -1493,7 +1493,7 @@
               "minLength": 1,
               "maxLength": 9,
               "dataType": "R",
-              "fieldDescription": "If a rate is available, send L102 and L103 together. Otherwise omit both and send the charge in L104."
+              "fieldDescription": "If a rate is available, send L102 (rate in dollars) with L103. Otherwise omit both and send the charge in L104."
             },
             {
               "fieldId": "L103",
@@ -1735,7 +1735,7 @@
           "minLength": 1,
           "maxLength": 12,
           "dataType": "N2",
-          "fieldDescription": "Total invoice charges in cents. Match B307."
+          "fieldDescription": "Total invoice charges in cents. Owlery uses this as the invoice total. Match B307."
         },
         {
           "fieldId": "L310",

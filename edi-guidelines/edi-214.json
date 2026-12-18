@@ -390,7 +390,7 @@
                   "minLength": 7,
                   "maxLength": 7,
                   "dataType": "ID",
-                  "fieldDescription": "Longitude in decimal degrees, for example -122.42."
+                  "fieldDescription": "Longitude in decimal degrees, for example -122.42. Use a negative value for west."
                 },
                 {
                   "fieldId": "MS105",
@@ -399,7 +399,7 @@
                   "minLength": 7,
                   "maxLength": 7,
                   "dataType": "ID",
-                  "fieldDescription": "Latitude in decimal degrees, for example 37.7700."
+                  "fieldDescription": "Latitude in decimal degrees, for example 37.7700. Use a negative value for south."
                 }
               ],
               "syntaxRules": 7
