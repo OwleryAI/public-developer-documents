@@ -7,19 +7,19 @@
   "implementationNotes": [
     {
       "topic": "LX Assigned Number and Stop Matching",
-      "description": "Match LX01 to S501 on the 204. Use a positive number even for en-route events (X6). For example, on a two-stop load use LX*1 for pickup, LX*1 for X6 after pickup and LX*2 for delivery."
+      "description": "The LX01 (Assigned Number) directly corresponds to the stop sequence number from the original 204 Load Tender (S501 - Stop Sequence Number). For a standard two-stop load: LX*1 = pickup stop, LX*2 = dropoff stop. Multi-stop loads follow the same sequential mapping. Use a positive LX01 even for en-route events (X6). For example, use LX*1 for X6 after pickup on a two-stop load."
     },
     {
       "topic": "MS1 Location Segment Required",
-      "description": "Send one MS1 per AT7 with the actual event city, state or province, and country. Coordinates are optional. If the location is unknown, skip that X6 event."
+      "description": "Each AT7 loop MUST include exactly one MS1 (Equipment, Shipment, or Real Property Location) segment. The MS1 provides the geographic location (city, state, country) of the tracking event. This location is used both for timezone resolution (to correctly interpret the AT7 date/time) and as a secondary validation to confirm stop matching. Omitting the MS1 segment will cause the tracking event to be rejected. Coordinates are optional. If the location is unknown, skip that X6 event."
     },
     {
       "topic": "AT7 Date/Time Timezone Convention",
-      "description": "Convert UTC timestamps to local time at the MS1 location before sending AT705 and AT706. Owlery derives the time zone from the location. You may omit AT707."
+      "description": "The date (AT705) and time (AT706) in the AT7 segment must be expressed in the local timezone of the location specified in the MS1 segment. The system resolves the timezone from the MS1 city/state or coordinates. You may omit AT707."
     },
     {
       "topic": "Required Status Codes",
-      "description": "Send X3 for pickup arrival and X1 for delivery arrival. For pickup out time, send AF (departed) or CP (loading complete). For delivery out time, send CD (departed) or D1 (unloading complete). One code from each pair is sufficient. Without arrival events, Owlery cannot calculate time spent at each stop. Confirm with your customer whether to send X6 (en route)."
+      "description": "Owlery supports all seven AT7 shipment status indicator codes defined in this guide (X3, CP, AF, X6, X1, D1, CD). Send X3 for pickup arrival and X1 for delivery arrival. For pickup out time, send AF (departed) or CP (loading complete). For delivery out time, send CD (departed) or D1 (unloading complete). One code from each pair is sufficient. Without arrival events, Owlery cannot calculate time spent at each stop. Check with your customer to see if en-route statuses (X6) are required."
     }
   ],
   "definitions": [
@@ -160,7 +160,7 @@
           "minLength": 1,
           "maxLength": 1,
           "dataType": "ID",
-          "fieldDescription": "Use 0. No TA1 is required. Owlery returns a 997 for the 214 functional group."
+          "fieldDescription": "Code indicating sender's request for an interchange acknowledgment. Use 0. No TA1 is required. Owlery returns a 997 for the 214 functional group."
         },
         {
           "fieldId": "ISA15",
@@ -326,7 +326,7 @@
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Copy B204 from the 204 exactly. B1001 (PRO) and B1003 (SCAC) are optional."
+          "fieldDescription": "Identification number assigned to the shipment by the shipper. Copy B204 from the 204 exactly. B1001 (PRO) and B1003 (SCAC) are optional."
         }
       ],
       "syntaxRules": 2
@@ -390,7 +390,7 @@
                   "minLength": 7,
                   "maxLength": 7,
                   "dataType": "ID",
-                  "fieldDescription": "Longitude in decimal degrees, for example -122.42. Use a negative value for west."
+                  "fieldDescription": "Code specifying the longitude. Code indicating the longitude, for example -122.42. Use a negative value for west."
                 },
                 {
                   "fieldId": "MS105",
@@ -399,7 +399,7 @@
                   "minLength": 7,
                   "maxLength": 7,
                   "dataType": "ID",
-                  "fieldDescription": "Latitude in decimal degrees, for example 37.7700. Use a negative value for south."
+                  "fieldDescription": "Code specifying the latitude. Code indicating the latitude, for example 37.7700. Use a negative value for south."
                 }
               ],
               "syntaxRules": 7
@@ -457,7 +457,7 @@
                   "minLength": 2,
                   "maxLength": 2,
                   "dataType": "ID",
-                  "fieldDescription": "Owlery does not require a reason code for status events. Use NS for normal status if sending a reason.",
+                  "fieldDescription": "Code for the shipment status or appointment reason. Owlery does not require a reason code for status events. Use NS for normal status if sending a reason.",
                   "allowedValues": [
                     {
                       "value": "A1",
@@ -1278,7 +1278,7 @@
                   "minLength": 8,
                   "maxLength": 8,
                   "dataType": "DT",
-                  "fieldDescription": "Local date at the MS1 location in CCYYMMDD format."
+                  "fieldDescription": "Date expressed as CCYYMMDD. Date expressed as CCYYMMDD where CC represents the first two digits of the calendar year. This should always be set in the time zone of the location defined in MS1."
                 },
                 {
                   "fieldId": "AT706",
@@ -1287,7 +1287,7 @@
                   "minLength": 4,
                   "maxLength": 6,
                   "dataType": "TM",
-                  "fieldDescription": "Local time at the MS1 location in HHMM or HHMMSS format. Include the time for appointment events."
+                  "fieldDescription": "Time expressed in 24-hour clock time. Time expressed in 24-hour clock time as follows: HHMM or HHMMSS, where H = hours (00-23), M = minutes (00-59) and S = integer seconds (00-59). This should always be set in the time zone of the location defined in MS1. Include the time for appointment events."
                 }
               ],
               "syntaxRules": 5
@@ -1308,7 +1308,7 @@
               "minLength": 1,
               "maxLength": 6,
               "dataType": "N0",
-              "fieldDescription": "Positive stop sequence number from S501 on the 204."
+              "fieldDescription": "Number assigned for differentiation within a transaction set. This should be the same value as \"(S501) Stop Sequence Number\" on the 204. Use a positive number even for en-route events (X6)."
             }
           ]
         }

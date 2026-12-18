@@ -6,8 +6,8 @@
   "x12Version": "004010",
   "implementationNotes": [
     {
-      "topic": "Shipment ID across transactions",
-      "description": "B204 stays the same for a new tender (00), update (04) and cancellation (01) of the same load. Return it unchanged in B102 on the 990, B1002 on the 214 and B303 on the 210."
+      "topic": "Shipment ID and Invoice Matching",
+      "description": "B204 is the shipment ID (Owlery load number) on the 204 load tender. The carrier must send this exact value in B303 of the related 210 invoice so Owlery can match the invoice to the tendered load. B204 stays the same for a new tender (00), update (04) and cancellation (01) of the same load. Return it unchanged in B102 on the 990 and B1002 on the 214."
     },
     {
       "topic": "Tender response",
@@ -326,7 +326,7 @@
           "minLength": 2,
           "maxLength": 4,
           "dataType": "ID",
-          "fieldDescription": "Owlery uses the carrier SCAC from the selected quote, then falls back to the broker SCAC for the load mode. The field is blank if neither is configured."
+          "fieldDescription": "Standard Carrier Alpha Code (SCAC) for the carrier handling the shipment. Owlery uses the carrier SCAC from the selected quote, then falls back to the broker SCAC for the load mode. If no SCAC is available, Owlery leaves this field blank."
         },
         {
           "fieldId": "B204",
@@ -627,7 +627,7 @@
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "Owlery shipper profile ID."
+              "fieldDescription": "Code identifying a party or other code. Owlery sends the shipper profile ID."
             }
           ],
           "syntaxRules": 2
@@ -973,7 +973,7 @@
               "minLength": 1,
               "maxLength": 7,
               "dataType": "N0",
-              "fieldDescription": "Pallet count for this LAD segment (LAD01 = PLT). No separate piece count is sent. LAD segments repeat on pickup and delivery stops, so use L301 for the shipment total."
+              "fieldDescription": "Pallet count for this LAD segment (LAD01 = PLT). No separate piece count is sent."
             },
             {
               "fieldId": "LAD05",
@@ -1001,7 +1001,7 @@
               "minLength": 1,
               "maxLength": 10,
               "dataType": "R",
-              "fieldDescription": "Weight for this LAD segment in the unit specified by LAD05 (L for pounds or K for kilograms)."
+              "fieldDescription": "Numeric value of weight for this LAD segment in the unit specified by LAD05 (L for pounds or K for kilograms). LAD segments repeat on pickup and delivery stops, so use L301 for the total shipment weight."
             }
           ],
           "syntaxRules": 2
@@ -1267,7 +1267,7 @@
           "minLength": 1,
           "maxLength": 10,
           "dataType": "R",
-          "fieldDescription": "Total shipment weight. Use L312 to read the unit. Owlery currently sends pounds (L)."
+          "fieldDescription": "Numeric value of weight for the entire shipment. Use L312 to read the unit. Owlery currently sends pounds (L)."
         },
         {
           "fieldId": "L302",

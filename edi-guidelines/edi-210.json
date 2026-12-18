@@ -152,7 +152,7 @@
           "minLength": 1,
           "maxLength": 1,
           "dataType": "ID",
-          "fieldDescription": "Use 0. No TA1 is required. Owlery returns a 997 for the 210 functional group."
+          "fieldDescription": "Code indicating sender's request for an interchange acknowledgment. Use 0. No TA1 is required. Owlery returns a 997 for the 210 functional group."
         },
         {
           "fieldId": "ISA15",
@@ -363,7 +363,7 @@
           "minLength": 1,
           "maxLength": 7,
           "dataType": "AN",
-          "fieldDescription": "Owlery ignores B305. Send the full PRO number in the header L11 with qualifier CN, for example L11*123456789*CN~."
+          "fieldDescription": "A carrier-assigned number used to identify the shipment. Owlery ignores B305. Send the full PRO number in the header L11 with qualifier CN, for example L11*123456789*CN~."
         },
         {
           "fieldId": "B306",
@@ -381,7 +381,7 @@
           "minLength": 1,
           "maxLength": 12,
           "dataType": "N2",
-          "fieldDescription": "Net amount due in cents."
+          "fieldDescription": "Total charges to be paid by the receiver of this transaction set"
         },
         {
           "fieldId": "B308",
@@ -658,7 +658,7 @@
               "minLength": 1,
               "maxLength": 2,
               "dataType": "ID",
-              "fieldDescription": "Send ZZ when supplying N104. Otherwise omit N103.",
+              "fieldDescription": "Code specifying the system/method of code structure. Send ZZ when supplying N104. Otherwise omit N103.",
               "allowedValues": [
                 {
                   "value": "ZZ",
@@ -673,7 +673,7 @@
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "The Bill-To code is optional when ISA08 identifies the shipper. Owlery has deprecated legacy routing through shared receiver IDs. If you still use ODFLOWLERY or ODFLOWLERYT in ISA08, include the configured Bill-To code in N1*BT (N104)."
+              "fieldDescription": "This ID is the Bill-To code of the customer. It is optional when ISA08 identifies the shipper. Owlery has deprecated legacy routing through shared receiver IDs. If you still use ODFLOWLERY or ODFLOWLERYT in ISA08, include the configured Bill-To code in N1*BT (N104). For these shared IDs, the code should uniquely identify the customer within the carrier's system. Owlery uses this code to route the invoice to the correct customer account. The carrier should decide the ID best suited within their system and email support@owlery.ai and integrations@owlery.ai to set up the code in Owlery."
             }
           ]
         },
@@ -1493,7 +1493,7 @@
               "minLength": 1,
               "maxLength": 9,
               "dataType": "R",
-              "fieldDescription": "If a rate is available, send L102 (rate in dollars) with L103. Otherwise omit both and send the charge in L104."
+              "fieldDescription": "Rate that applies to the specific commodity in dollars. If a rate is available, send L102 with L103. Otherwise omit both. Always send the charge in L104."
             },
             {
               "fieldId": "L103",
@@ -1511,7 +1511,7 @@
               "minLength": 1,
               "maxLength": 12,
               "dataType": "N2",
-              "fieldDescription": "Line charge in cents. For example, L1*1***110000****400~ represents $1,100.00 in linehaul charges."
+              "fieldDescription": "Freight or special charge for a line item in cents. For example, L1*1***110000****400~ represents $1,100.00 in linehaul charges."
             },
             {
               "fieldId": "L108",
@@ -1735,7 +1735,7 @@
           "minLength": 1,
           "maxLength": 12,
           "dataType": "N2",
-          "fieldDescription": "Total invoice charges in cents. Owlery uses this as the invoice total. Match B307."
+          "fieldDescription": "Total charges for the invoice"
         },
         {
           "fieldId": "L310",
