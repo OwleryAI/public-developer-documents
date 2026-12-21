@@ -1,17 +1,13 @@
 {
   "schemaVersion": "1.0",
   "guidelineTitle": "EDI 210 Freight Invoice",
-  "guidelineVersion": "1.1",
+  "guidelineVersion": "1.0",
   "transactionCode": "210",
   "x12Version": "004010",
   "implementationNotes": [
     {
       "topic": "Shipment ID and Tender Matching",
       "description": "B303 must contain the exact shipment ID sent in B204 of the related 204 load tender. Owlery uses this value to match the invoice to the tendered load. Send one shipment ID per invoice."
-    },
-    {
-      "topic": "Invoice amounts",
-      "description": "Send B307, L104 and L305 in cents without a decimal point (N2). For example, send 125000 for $1,250.00. A decimal point is not rejected: 1250.00 is read as $12.50. Include linehaul, fuel and accessorial charges. The L104 amounts should add up to L305 and B307. Owlery uses L305 as the invoice total."
     }
   ],
   "definitions": [
@@ -152,7 +148,7 @@
           "minLength": 1,
           "maxLength": 1,
           "dataType": "ID",
-          "fieldDescription": "Code indicating sender's request for an interchange acknowledgment. Use 0. No TA1 is required. Owlery returns a 997 for the 210 functional group."
+          "fieldDescription": "Code indicating sender's request for an interchange acknowledgment"
         },
         {
           "fieldId": "ISA15",
@@ -363,7 +359,7 @@
           "minLength": 1,
           "maxLength": 7,
           "dataType": "AN",
-          "fieldDescription": "A carrier-assigned number used to identify the shipment. Owlery ignores B305. Send the full PRO number in the header L11 with qualifier CN, for example L11*123456789*CN~."
+          "fieldDescription": "A carrier-assigned number used to identify the shipment"
         },
         {
           "fieldId": "B306",
@@ -533,10 +529,6 @@
             {
               "value": "PO",
               "label": "Purchase Order Number"
-            },
-            {
-              "value": "CN",
-              "label": "Carrier PRO Number"
             }
           ]
         },
@@ -654,11 +646,11 @@
             {
               "fieldId": "N103",
               "fieldName": "Identification Code Qualifier",
-              "usage": "C",
+              "usage": "M",
               "minLength": 1,
               "maxLength": 2,
               "dataType": "ID",
-              "fieldDescription": "Code specifying the system/method of code structure. Send ZZ when supplying N104. Otherwise omit N103.",
+              "fieldDescription": "Code specifying the system/method of code structure",
               "allowedValues": [
                 {
                   "value": "ZZ",
@@ -669,11 +661,11 @@
             {
               "fieldId": "N104",
               "fieldName": "Identification Code",
-              "usage": "C",
+              "usage": "M",
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "This ID is the Bill-To code of the customer. It is optional when ISA08 identifies the shipper. Owlery has deprecated legacy routing through shared receiver IDs. If you still use ODFLOWLERY or ODFLOWLERYT in ISA08, include the configured Bill-To code in N1*BT (N104). For these shared IDs, the code should uniquely identify the customer within the carrier's system. Owlery uses this code to route the invoice to the correct customer account. The carrier should decide the ID best suited within their system and email support@owlery.ai and integrations@owlery.ai to set up the code in Owlery."
+              "fieldDescription": "This ID is the Bill-To code of the customer. It should be the unique ID/code of a customer within the carrier. Owlery use this to route the invoice to the correct customer account. The carrier should decide the ID best suited within their system and email support@owlery.ai and integrations@owlery.ai to set up the code in Owlery."
             }
           ]
         },
@@ -1493,7 +1485,7 @@
               "minLength": 1,
               "maxLength": 9,
               "dataType": "R",
-              "fieldDescription": "Rate that applies to the specific commodity in dollars. If a rate is available, send L102 with L103. Otherwise omit both. Always send the charge in L104."
+              "fieldDescription": "Rate that applies to the specific commodity"
             },
             {
               "fieldId": "L103",
@@ -1511,7 +1503,7 @@
               "minLength": 1,
               "maxLength": 12,
               "dataType": "N2",
-              "fieldDescription": "Freight or special charge for a line item in cents. For example, L1*1***110000****400~ represents $1,100.00 in linehaul charges."
+              "fieldDescription": "Freight or special charge for a line item"
             },
             {
               "fieldId": "L108",
