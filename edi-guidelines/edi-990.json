@@ -1,9 +1,19 @@
 {
   "schemaVersion": "1.0",
   "guidelineTitle": "EDI 990 Response to a Load Tender",
-  "guidelineVersion": "1.0",
+  "guidelineVersion": "1.1",
   "transactionCode": "990",
   "x12Version": "004010",
+  "implementationNotes": [
+    {
+      "topic": "Tender matching",
+      "description": "B102 must contain the exact shipment ID sent in B204 of the related 204 load tender. Owlery uses this value to match the response to the tender."
+    },
+    {
+      "topic": "Declines",
+      "description": "Send B104 D to decline. Put the decline reason as free text in K101."
+    }
+  ],
   "definitions": [
     {
       "segmentId": "ISA",
@@ -302,7 +312,7 @@
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Identification number assigned to the shipment. Unique load number"
+          "fieldDescription": "Shipment ID from B204 of the related 204 load tender. Must match exactly."
         },
         {
           "fieldId": "B104",
@@ -319,7 +329,7 @@
             },
             {
               "value": "D",
-              "label": "Reservation Cancelled"
+              "label": "Reservation Declined"
             }
           ]
         }
@@ -328,18 +338,18 @@
     {
       "segmentId": "L11",
       "segmentName": "Business Instructions and Reference Number",
-      "usage": "M",
+      "usage": "O",
       "maxRepeat": 2,
-      "purpose": "To specify instructions or a reference number",
+      "purpose": "To specify a reference number. Optional. Owlery matches the response on B102.",
       "fields": [
         {
           "fieldId": "L1101",
           "fieldName": "Reference Identification",
-          "usage": "M",
+          "usage": "C",
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Reference information as defined for a particular Transaction Set"
+          "fieldDescription": "Reference value for the qualifier in L1102. Required when L11 is sent. For TN, send the shipment ID from B204 of the 204. For CN, send the carrier PRO number."
         },
         {
           "fieldId": "L1102",
@@ -368,7 +378,7 @@
       "segmentName": "Remarks",
       "usage": "O",
       "maxRepeat": 1,
-      "purpose": "To transmit information in a free-form format",
+      "purpose": "To transmit free-form remarks. Optional. Recommended when declining.",
       "fields": [
         {
           "fieldId": "K101",
@@ -377,16 +387,16 @@
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Free-form information. Rejection Reason Code (we may provide a specific set in the future)"
+          "fieldDescription": "Free-form information. On a decline, send the decline reason."
         },
         {
           "fieldId": "K102",
           "fieldName": "Free-form Information",
-          "usage": "M",
+          "usage": "O",
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Free-form information (line 2). Comment"
+          "fieldDescription": "Free-form information (line 2). Optional comment."
         }
       ]
     },
