@@ -1,25 +1,13 @@
 {
   "schemaVersion": "1.0",
   "guidelineTitle": "EDI 204 Motor Carrier Load Tender",
-  "guidelineVersion": "1.2",
+  "guidelineVersion": "1.1",
   "transactionCode": "204",
   "x12Version": "004010",
   "implementationNotes": [
     {
       "topic": "Shipment ID and Invoice Matching",
-      "description": "B204 is the shipment ID (Owlery load number) on the 204 load tender. The carrier must send this exact value in B303 of the related 210 invoice so Owlery can match the invoice to the tendered load. B204 stays the same for a new tender (00), update (04) and cancellation (01) of the same load. Return it unchanged in B102 on the 990 and B1002 on the 214."
-    },
-    {
-      "topic": "Tender response",
-      "description": "Return a 997 to acknowledge receipt. Send a 990 to accept or decline the tender."
-    },
-    {
-      "topic": "Stops and requirements",
-      "description": "A load can have multiple pickups (LD) and deliveries (UL). Read each S5 loop in sequence. G62 times are local to the stop. AT5 describes the service mode. Check stop-level NTE notes for requirements such as liftgate service."
-    },
-    {
-      "topic": "References",
-      "description": "L11 carries the value first and the qualifier second. Examples include L11*12345*PO~ for a purchase order and L11*67890*BM~ for a bill of lading. The 204 does not include a Bill-To code."
+      "description": "B204 is the shipment ID (Owlery load number) on the 204 load tender. The carrier must send this exact value in B303 of the related 210 invoice so Owlery can match the invoice to the tendered load."
     }
   ],
   "definitions": [
@@ -326,7 +314,7 @@
           "minLength": 2,
           "maxLength": 4,
           "dataType": "ID",
-          "fieldDescription": "Standard Carrier Alpha Code (SCAC) for the carrier handling the shipment. Owlery uses the carrier SCAC from the selected quote, then falls back to the broker SCAC for the load mode. If no SCAC is available, Owlery leaves this field blank."
+          "fieldDescription": "Standard Carrier Alpha Code (SCAC) for the carrier handling the shipment. If no SCAC is available, Owlery leaves this field blank."
         },
         {
           "fieldId": "B204",
@@ -627,7 +615,7 @@
               "minLength": 2,
               "maxLength": 80,
               "dataType": "AN",
-              "fieldDescription": "Code identifying a party or other code. Owlery sends the shipper profile ID."
+              "fieldDescription": "Code identifying a party or other code. Mutually agreed upon ID. Contact support@owlery.ai for the supported list."
             }
           ],
           "syntaxRules": 2
@@ -973,7 +961,7 @@
               "minLength": 1,
               "maxLength": 7,
               "dataType": "N0",
-              "fieldDescription": "Pallet count for this LAD segment (LAD01 = PLT). No separate piece count is sent."
+              "fieldDescription": "Number of units (pieces) of the lading commodity"
             },
             {
               "fieldId": "LAD05",
@@ -1001,7 +989,7 @@
               "minLength": 1,
               "maxLength": 10,
               "dataType": "R",
-              "fieldDescription": "Numeric value of weight for this LAD segment in the unit specified by LAD05 (L for pounds or K for kilograms). LAD segments repeat on pickup and delivery stops, so use L301 for the total shipment weight."
+              "fieldDescription": "Numeric value of weight"
             }
           ],
           "syntaxRules": 2
@@ -1267,7 +1255,7 @@
           "minLength": 1,
           "maxLength": 10,
           "dataType": "R",
-          "fieldDescription": "Numeric value of weight for the entire shipment. Use L312 to read the unit. Owlery currently sends pounds (L)."
+          "fieldDescription": "Numeric value of weight"
         },
         {
           "fieldId": "L302",
