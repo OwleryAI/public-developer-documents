@@ -64,7 +64,7 @@
     {
       "name": "shipper-webhooks",
       "x-displayName": "Webhooks",
-      "description": "Webhooks sent by Owlery when orders, tenders, invoices, order-level load stop dates, or loads are updated."
+      "description": "Webhooks sent by Owlery when orders, tenders, invoices, order-level load stop dates, or loads are updated.\n\nFor retries, compare the webhook type, record identity, `updatedAt` and payload with the last applied change. Skip identical repeats. Include the order identity for load callbacks and track partial changes per stop. Timestamps can be missing or shared by distinct updates. For Quote Write-Back, deduplicate by `eventId` and use `occurredAt` for ordering."
     },
     {
       "name": "carrier-invoices",
@@ -569,6 +569,7 @@
               "example": [
                 {
                   "type": "inbound",
+                  "updatedAt": "2026-04-21T16:00:00.123Z",
                   "orderNumber": "SO11112",
                   "source": "NetSuite",
                   "sourceId": "123456",
@@ -648,6 +649,7 @@
                   "value": [
                     {
                       "id": "507f1f77bcf86cd799439011",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-12345",
                       "referenceNumbers": [
                         {
@@ -826,6 +828,7 @@
                   "value": [
                     {
                       "id": "507f1f77bcf86cd799439022",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-98765",
                       "referenceNumbers": [
                         {
@@ -1116,6 +1119,7 @@
                   "value": [
                     {
                       "id": "507f1f77bcf86cd799439033",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-24680",
                       "referenceNumbers": [
                         {
@@ -1554,6 +1558,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -1625,6 +1630,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -1691,6 +1697,7 @@
                     },
                     {
                       "orderNumber": "SO-10002",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "789012",
@@ -1875,6 +1882,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -2083,6 +2091,7 @@
               "example": [
                 {
                   "invoiceNumber": "INV-2024-001",
+                  "updatedAt": "2024-01-16T10:00:00.123Z",
                   "loadNumbers": [
                     "LOAD-12345",
                     "LOAD-12346"
@@ -3537,6 +3546,7 @@
                   "loads": [
                     {
                       "loadNumber": "12338165",
+                      "updatedAt": "2026-04-21T16:00:00.123Z",
                       "referenceNumbers": [
                         {
                           "type": "BOL",
@@ -4924,6 +4934,7 @@
                   "summary": "Recorded customer charge and available tracking",
                   "value": {
                     "id": "507f1f77bcf86cd799439011",
+                    "updatedAt": "2026-10-29T08:59:00.123Z",
                     "referenceNumbers": [
                       {
                         "type": "PO",
@@ -5003,6 +5014,7 @@
                   "summary": "Recorded pricing before a load exists",
                   "value": {
                     "id": "507f1f77bcf86cd799439011",
+                    "updatedAt": "2026-10-29T08:59:00.123Z",
                     "referenceNumbers": [
                       {
                         "type": "PO",
@@ -5076,6 +5088,7 @@
                   "summary": "Confirmation without recorded customer charges",
                   "value": {
                     "id": "507f1f77bcf86cd799439011",
+                    "updatedAt": "2026-10-29T08:59:00.123Z",
                     "referenceNumbers": [
                       {
                         "type": "PO",
@@ -5709,6 +5722,12 @@
           "items"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update to this order. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -5865,6 +5884,12 @@
           "updatedBy"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update to the rate quote response. updatedAtInMs separately tracks tender status history. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "id": {
             "type": "string",
             "description": "Unique tender identifier."
@@ -7039,6 +7064,12 @@
           "lineItems"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update to this invoice. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "invoiceNumber": {
             "type": "string",
             "description": "Unique invoice identifier."
@@ -7113,6 +7144,12 @@
           "stops"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Latest update among the changed stops included for this order. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "orderNumber": {
             "type": "string",
             "description": "The unique number of the order."
@@ -7417,6 +7454,12 @@
           "palletCount"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Latest update to the load or any returned stop. Search Loads and Load Updated use the same value for the same snapshot. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "loadNumber": {
             "type": "string",
             "description": "The unique identifier of the load."
@@ -10242,6 +10285,12 @@
           "customerFreightCharges"
         ],
         "properties": {
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update to the rate quote response. Use eventId for deduplication and occurredAt for event ordering. UTC with millisecond precision. Omitted when unavailable.",
+            "example": "2026-04-21T16:00:00.123Z"
+          },
           "id": {
             "type": "string",
             "description": "Owlery quote response/tender ID. The quote ID is provided separately in quote.id."
