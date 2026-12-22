@@ -64,7 +64,7 @@
     {
       "name": "shipper-webhooks",
       "x-displayName": "Webhooks",
-      "description": "Webhooks sent by Owlery when orders, tenders, invoices, order-level load stop dates, or loads are updated."
+      "description": "Webhooks sent by Owlery when orders, tenders, invoices, order-level load stop dates, or loads are updated.\n\nFor retries, compare the webhook type, record identity, model update time and payload with the last applied change. Each record uses `updatedAtInMs` (Unix milliseconds). For Tender and Quote Write-Back, this field previously tracked status time and can now advance without a status change. Compare `status` directly to detect transitions. Skip identical repeats. Include the order identity for load callbacks and track partial changes per stop. Timestamps can be missing or shared by distinct updates. For Quote Write-Back, deduplicate by `eventId` and use `occurredAt` for ordering."
     },
     {
       "name": "carrier-invoices",
@@ -569,6 +569,7 @@
               "example": [
                 {
                   "type": "inbound",
+                  "updatedAtInMs": 1776787200123,
                   "orderNumber": "SO11112",
                   "source": "NetSuite",
                   "sourceId": "123456",
@@ -1554,6 +1555,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAtInMs": 1776787200123,
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -1625,6 +1627,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAtInMs": 1776787200123,
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -1691,6 +1694,7 @@
                     },
                     {
                       "orderNumber": "SO-10002",
+                      "updatedAtInMs": 1776787200123,
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "789012",
@@ -1875,6 +1879,7 @@
                   "value": [
                     {
                       "orderNumber": "SO-10001",
+                      "updatedAtInMs": 1776787200123,
                       "loadNumber": "LOAD-12345",
                       "source": "NetSuite",
                       "sourceId": "123456",
@@ -2083,6 +2088,7 @@
               "example": [
                 {
                   "invoiceNumber": "INV-2024-001",
+                  "updatedAtInMs": 1705399200123,
                   "loadNumbers": [
                     "LOAD-12345",
                     "LOAD-12346"
@@ -3537,6 +3543,7 @@
                   "loads": [
                     {
                       "loadNumber": "12338165",
+                      "updatedAtInMs": 1776787200123,
                       "referenceNumbers": [
                         {
                           "type": "BOL",
@@ -4911,7 +4918,7 @@
         "summary": "Quote Write-back",
         "operationId": "webhookQuoteWriteBack",
         "security": [],
-        "description": "Owlery posts one object to each configured QuoteWriteBack endpoint after a user confirms Record Freight Cost and the existing recording flow succeeds. ERP failures retain their existing behavior and prevent this event. A delivery failure does not undo saved pricing. The payload includes the complete Tender contract: id remains the quote response/tender ID, price remains the awarded carrier cost in cents, and updatedAtInMs remains the tender status time. Customer charges are separate. Order mappings and order-linked item references are limited to the eligible parent orders used for freight recording. Source order numbers do not replace customer order/line references. No load is required; unavailable linkedLoad or trackingUrl fields are omitted, not null. Creating a load later does not automatically send another event. Respond with any 2xx status within 10 seconds to acknowledge the event. Timeouts, network errors, 5xx and 429 responses are retried after 3, 9, 27, 81 and 243 minutes, then every 10 hours, for up to 10 retries over about 56 hours. Redirects and other non-2xx responses end retries for that endpoint. Each endpoint is retried independently, and a user can resend the event to endpoints that have not acknowledged it, including after retries end. Retries and resends carry the same eventId and payload, so the same event may arrive more than once; use eventId to ignore duplicates. Recording freight cost again for the same quote creates a new event and stops retries and resends of older events, but an older event already being sent can still arrive after the newer one. Ignore an event whose occurredAt is earlier than one already applied for the same quote.id.",
+        "description": "Owlery posts one object to each configured QuoteWriteBack endpoint after a user confirms Record Freight Cost and the existing recording flow succeeds. ERP failures retain their existing behavior and prevent this event. A delivery failure does not undo saved pricing. The payload includes the complete Tender contract: id remains the quote response/tender ID, price remains the awarded carrier cost in cents, and updatedAtInMs includes the latest update to the tender, recorded orders or linked load. Customer charges are separate. Order mappings and order-linked item references are limited to the eligible parent orders used for freight recording. Source order numbers do not replace customer order/line references. No load is required; unavailable linkedLoad or trackingUrl fields are omitted, not null. Creating a load later does not automatically send another event. Respond with any 2xx status within 10 seconds to acknowledge the event. Timeouts, network errors, 5xx and 429 responses are retried after 3, 9, 27, 81 and 243 minutes, then every 10 hours, for up to 10 retries over about 56 hours. Redirects and other non-2xx responses end retries for that endpoint. Each endpoint is retried independently, and a user can resend the event to endpoints that have not acknowledged it, including after retries end. Retries and resends carry the same eventId and payload, so the same event may arrive more than once; use eventId to ignore duplicates. Recording freight cost again for the same quote creates a new event and stops retries and resends of older events, but an older event already being sent can still arrive after the newer one. Ignore an event whose occurredAt is earlier than one already applied for the same quote.id.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5709,6 +5716,12 @@
           "items"
         ],
         "properties": {
+          "updatedAtInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last update to this order. Unix timestamp in milliseconds. Omitted when unavailable.",
+            "example": 1776787200123
+          },
           "type": {
             "type": "string",
             "enum": [
@@ -5979,7 +5992,7 @@
           },
           "updatedAtInMs": {
             "type": "number",
-            "description": "Unix timestamp in milliseconds when the tender status was updated."
+            "description": "Latest update to the quote, selected offer or matching tender status in Unix milliseconds. Falls back to quote creation time. Can advance without a status change."
           },
           "updatedBy": {
             "type": "string",
@@ -7039,6 +7052,12 @@
           "lineItems"
         ],
         "properties": {
+          "updatedAtInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last update to this invoice. Unix timestamp in milliseconds. Omitted when unavailable.",
+            "example": 1776787200123
+          },
           "invoiceNumber": {
             "type": "string",
             "description": "Unique invoice identifier."
@@ -7113,6 +7132,12 @@
           "stops"
         ],
         "properties": {
+          "updatedAtInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Latest update among the changed stops included for this order. Unix timestamp in milliseconds. Omitted when unavailable.",
+            "example": 1776787200123
+          },
           "orderNumber": {
             "type": "string",
             "description": "The unique number of the order."
@@ -7417,6 +7442,12 @@
           "palletCount"
         ],
         "properties": {
+          "updatedAtInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Latest update to the load or any returned stop. Search Loads and Load Updated use the same value for the same snapshot. Unix timestamp in milliseconds. Omitted when unavailable.",
+            "example": 1776787200123
+          },
           "loadNumber": {
             "type": "string",
             "description": "The unique identifier of the load."
@@ -10703,7 +10734,7 @@
           },
           "updatedAtInMs": {
             "type": "number",
-            "description": "Unix timestamp in milliseconds when the tender status was updated."
+            "description": "Latest update across the tender, recorded orders and linked load in Unix milliseconds. Can advance without a status change."
           },
           "updatedBy": {
             "type": "string",
@@ -10717,7 +10748,7 @@
           "occurredAt": {
             "type": "string",
             "format": "date-time",
-            "description": "Time this write-back event was created, distinct from the tender status timestamp."
+            "description": "Time this write-back event was created, distinct from the snapshot update time."
           },
           "quote": {
             "type": "object",
