@@ -5196,7 +5196,8 @@
             "enum": [
               "NetSuite",
               "WebIntegrated",
-              "SugarCRM"
+              "SugarCRM",
+              "Doss"
             ],
             "description": "The system the order originates from. Email support@owlery.ai to add new sources."
           },
@@ -5732,7 +5733,8 @@
             "enum": [
               "NetSuite",
               "WebIntegrated",
-              "SugarCRM"
+              "SugarCRM",
+              "Doss"
             ],
             "description": "The system the order originates from."
           },
