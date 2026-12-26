@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
   "guidelineTitle": "EDI 210 Freight Invoice",
-  "guidelineVersion": "1.1",
+  "guidelineVersion": "1.2",
   "transactionCode": "210",
   "x12Version": "004010",
   "implementationNotes": [
@@ -12,6 +12,22 @@
     {
       "topic": "Invoice amounts",
       "description": "Send B307, L104 and L305 in cents without a decimal point (N2). For example, send 125000 for $1,250.00. A decimal point is not rejected: 1250.00 is read as $12.50. Include linehaul, fuel and accessorial charges. The L104 amounts should add up to L305 and B307. Owlery uses L305 as the invoice total."
+    },
+    {
+      "topic": "Segment usage",
+      "description": "Usage codes show what Owlery needs to process the invoice. M segments and elements are required. O segments and elements can be omitted. C elements are required only when the condition in their description applies."
+    },
+    {
+      "topic": "Line items",
+      "description": "Each L1 in an LX loop creates one invoice line. L0, L5 and L7 are optional and attach to the L1 with the same lading line item number (L001, L501 and L701 must equal L101). Send them only when they describe that charge."
+    },
+    {
+      "topic": "Corrected invoices",
+      "description": "To correct an invoice, send a new 210 with the same B302 and B303. It replaces the earlier invoice while that invoice is still in review."
+    },
+    {
+      "topic": "Currency",
+      "description": "C3 is optional. Without C3, Owlery reads all amounts as USD. Send C3 only for CAD, MXN or EUR invoices."
     }
   ],
   "definitions": [
@@ -322,7 +338,7 @@
           "minLength": 1,
           "maxLength": 22,
           "dataType": "AN",
-          "fieldDescription": "Identifying number assigned by issuer"
+          "fieldDescription": "Identifying number assigned by issuer. Send the same B302 on a corrected 210."
         },
         {
           "fieldId": "B303",
@@ -358,12 +374,22 @@
         },
         {
           "fieldId": "B305",
-          "fieldName": "Pro Number",
+          "fieldName": "Weight Unit Code",
           "usage": "O",
           "minLength": 1,
-          "maxLength": 7,
-          "dataType": "AN",
-          "fieldDescription": "A carrier-assigned number used to identify the shipment. Owlery ignores B305. Send the full PRO number in the header L11 with qualifier CN, for example L11*123456789*CN~."
+          "maxLength": 1,
+          "dataType": "ID",
+          "fieldDescription": "Code specifying the weight unit. Optional. Send the PRO number in the header L11 with qualifier CN, for example L11*123456789*CN~.",
+          "allowedValues": [
+            {
+              "value": "K",
+              "label": "Kilograms"
+            },
+            {
+              "value": "L",
+              "label": "Pounds"
+            }
+          ]
         },
         {
           "fieldId": "B306",
@@ -372,7 +398,7 @@
           "minLength": 8,
           "maxLength": 8,
           "dataType": "DT",
-          "fieldDescription": "Date expressed as CCYYMMDD"
+          "fieldDescription": "Invoice date expressed as CCYYMMDD. Owlery uses this as the invoice date."
         },
         {
           "fieldId": "B307",
@@ -401,20 +427,20 @@
         {
           "fieldId": "B309",
           "fieldName": "Delivery Date",
-          "usage": "M",
+          "usage": "O",
           "minLength": 8,
           "maxLength": 8,
           "dataType": "DT",
-          "fieldDescription": "Date for delivery of cargo to final consignee"
+          "fieldDescription": "Date for delivery of cargo to final consignee. Send when known. Owlery does not require it to process the invoice."
         },
         {
           "fieldId": "B310",
           "fieldName": "Date/Time Qualifier",
-          "usage": "M",
+          "usage": "C",
           "minLength": 3,
           "maxLength": 3,
           "dataType": "ID",
-          "fieldDescription": "Code specifying type of date or time",
+          "fieldDescription": "Code specifying type of date or time. Required when B309 is sent.",
           "allowedValues": [
             {
               "value": "035",
@@ -438,7 +464,7 @@
       "segmentName": "Currency Identifier",
       "usage": "O",
       "maxRepeat": 1,
-      "purpose": "To specify the currency being used in the transaction set",
+      "purpose": "To specify the currency being used in the transaction set. Optional. Without C3, amounts are read as USD.",
       "fields": [
         {
           "fieldId": "C301",
@@ -502,7 +528,7 @@
       "usage": "C",
       "maxRepeat": 300,
       "syntaxRules": 2,
-      "purpose": "To specify instructions in this business relationship or a reference number",
+      "purpose": "To specify instructions or a reference number. Optional. Owlery stores these references on the invoice. Invoice matching uses B303.",
       "fields": [
         {
           "fieldId": "L1101",
@@ -511,7 +537,7 @@
           "minLength": 1,
           "maxLength": 30,
           "dataType": "AN",
-          "fieldDescription": "Reference information as defined for a particular Transaction Set"
+          "fieldDescription": "Reference value for the qualifier in L1102. Required when L11 is sent."
         },
         {
           "fieldId": "L1102",
@@ -893,16 +919,16 @@
     {
       "segmentId": "S5",
       "segmentName": "Stop-off Details Loop",
-      "usage": "C",
+      "usage": "O",
       "maxRepeat": 999,
       "isLoopStart": true,
-      "purpose": "Loop containing stop-off information",
+      "purpose": "Loop containing stop-off information. Optional. Owlery does not require stop-level details on the 210.",
       "fields": [],
       "nestedSegments": [
         {
           "segmentId": "S5",
           "segmentName": "Stop-off Details",
-          "usage": "C",
+          "usage": "O",
           "maxRepeat": 1,
           "syntaxRules": 3,
           "purpose": "To specify stop-off detail reference numbers and stop reason",
@@ -1285,28 +1311,28 @@
         {
           "segmentId": "L5",
           "segmentName": "Description, Marks and Numbers",
-          "usage": "M",
+          "usage": "O",
           "maxRepeat": 30,
           "syntaxRules": 3,
-          "purpose": "To specify the line item in terms of description, quantity, packaging",
+          "purpose": "To describe the charge on the line item. Optional. When sent, L501 and L502 are both required.",
           "fields": [
             {
               "fieldId": "L501",
               "fieldName": "Lading Line Item Number",
-              "usage": "O",
+              "usage": "C",
               "minLength": 1,
               "maxLength": 3,
               "dataType": "N0",
-              "fieldDescription": "Sequential line number for a lading item"
+              "fieldDescription": "Lading line item number. Must equal L101 of the charge this description belongs to."
             },
             {
               "fieldId": "L502",
               "fieldName": "Lading Description",
-              "usage": "O",
+              "usage": "C",
               "minLength": 1,
               "maxLength": 50,
               "dataType": "AN",
-              "fieldDescription": "Description of an item as required for rating and billing"
+              "fieldDescription": "Description of the charge. Owlery shows it as the invoice line description."
             }
           ]
         },
@@ -1316,7 +1342,7 @@
           "usage": "O",
           "maxRepeat": 10,
           "syntaxRules": 5,
-          "purpose": "To specify quantity, weight, volume, and type of service for a line item",
+          "purpose": "To specify quantity, weight, volume, and type of service for a line item. Optional.",
           "fields": [
             {
               "fieldId": "L001",
@@ -1325,7 +1351,7 @@
               "minLength": 1,
               "maxLength": 3,
               "dataType": "N0",
-              "fieldDescription": "Sequential line number for a lading item"
+              "fieldDescription": "Lading line item number. Must equal L101 of the charge this line describes."
             },
             {
               "fieldId": "L002",
@@ -1334,7 +1360,7 @@
               "minLength": 1,
               "maxLength": 11,
               "dataType": "R",
-              "fieldDescription": "Basis for rating (miles, value, volume, etc.)"
+              "fieldDescription": "Basis for rating (miles, weight, volume, etc.). With L003, Owlery reads it as the line's billed weight or quantity."
             },
             {
               "fieldId": "L003",
@@ -1343,7 +1369,7 @@
               "minLength": 2,
               "maxLength": 2,
               "dataType": "ID",
-              "fieldDescription": "Code identifying the type of quantity or value",
+              "fieldDescription": "Code identifying the type of quantity or value in L002. Required when L002 is sent.",
               "allowedValues": [
                 {
                   "value": "BA",
@@ -1472,10 +1498,10 @@
         {
           "segmentId": "L1",
           "segmentName": "Rate and Charges",
-          "usage": "O",
+          "usage": "M",
           "maxRepeat": 10,
           "syntaxRules": 3,
-          "purpose": "To specify rate and charges detail relative to a line item",
+          "purpose": "To specify rate and charges for a line item. Each L1 creates one invoice line.",
           "fields": [
             {
               "fieldId": "L101",
@@ -1484,7 +1510,7 @@
               "minLength": 1,
               "maxLength": 3,
               "dataType": "N0",
-              "fieldDescription": "Sequential line number for a lading item"
+              "fieldDescription": "Lading line item number. L0, L5 and L7 in the same LX loop attach to the L1 with the matching number."
             },
             {
               "fieldId": "L102",
@@ -1673,8 +1699,17 @@
           "segmentName": "Tariff Reference",
           "usage": "O",
           "maxRepeat": 1,
-          "purpose": "To reference details of the tariff used to arrive at applicable rates",
+          "purpose": "To reference details of the tariff used to arrive at applicable rates. Optional.",
           "fields": [
+            {
+              "fieldId": "L701",
+              "fieldName": "Lading Line Item Number",
+              "usage": "C",
+              "minLength": 1,
+              "maxLength": 3,
+              "dataType": "N0",
+              "fieldDescription": "Sequential line number for a lading item. Required when L7 is sent. Must equal L101 of the charge this class applies to."
+            },
             {
               "fieldId": "L707",
               "fieldName": "Freight Class Code",
@@ -1682,7 +1717,7 @@
               "minLength": 2,
               "maxLength": 5,
               "dataType": "AN",
-              "fieldDescription": "Code indicating generalized classification (class 70, 77.5, etc.)"
+              "fieldDescription": "Code indicating generalized classification (class 70, 77.5, etc.). Owlery stores it as the line's freight class."
             }
           ]
         }
@@ -1699,20 +1734,20 @@
         {
           "fieldId": "L301",
           "fieldName": "Weight",
-          "usage": "M",
+          "usage": "O",
           "minLength": 1,
           "maxLength": 10,
           "dataType": "R",
-          "fieldDescription": "Numeric value of weight"
+          "fieldDescription": "Numeric value of weight. Optional."
         },
         {
           "fieldId": "L302",
           "fieldName": "Weight Qualifier",
-          "usage": "M",
+          "usage": "C",
           "minLength": 1,
           "maxLength": 2,
           "dataType": "ID",
-          "fieldDescription": "Code specifying the type of weight",
+          "fieldDescription": "Code specifying the type of weight. Required when L301 is sent.",
           "allowedValues": [
             {
               "value": "B",
@@ -1735,7 +1770,7 @@
           "minLength": 1,
           "maxLength": 12,
           "dataType": "N2",
-          "fieldDescription": "Total charges for the invoice"
+          "fieldDescription": "Total charges for the invoice. Owlery uses L305 as the invoice total."
         },
         {
           "fieldId": "L310",
@@ -1771,7 +1806,7 @@
           "minLength": 1,
           "maxLength": 1,
           "dataType": "ID",
-          "fieldDescription": "Code specifying the weight unit",
+          "fieldDescription": "Code specifying the weight unit. Optional; send with L301.",
           "allowedValues": [
             {
               "value": "K",
