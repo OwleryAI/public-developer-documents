@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Owlery Developer Portal API",
-    "description": "The API URL is `https://api.owlery.ai/api/ext/v1`. Access is handled via an API key passed as Bearer Token. Contact `support@owlery.ai` for an API Key. Endpoints are grouped by audience: [Shipper](/open/api#api-1/tag/shipper-overview), [Carrier](/open/api#api-1/tag/carrier-overview), and [Facility](/open/api#api-1/tag/facility-overview).",
+    "description": "The API URL is `https://api.owlery.ai/api/ext/v1`. Access is handled via an API key passed as Bearer Token. Contact `support@owlery.ai` for an API Key. Endpoints are grouped by audience: [Shipper](/open/api#api-1/tag/shipper-overview), [Carrier](/open/api#api-1/tag/carrier-overview), and [Facility](/open/api#api-1/tag/facility-overview).\n\n**Request spelling**\n\nUse lower camel case for words such as `pickup`, `inProgress` and `boxTruck`. On supported fields, you can also capitalize the first letter (`Pickup`, `InProgress`, `BoxTruck`). Keep codes such as `FTL`, `USD` and `PO` uppercase. Use the exact field names shown. Responses and webhooks keep their existing spellings.",
     "version": "1.0.0"
   },
   "servers": [
@@ -2440,7 +2440,7 @@
           "carrier-loads"
         ],
         "summary": "Create Loads",
-        "description": "This endpoint allows brokers to create one or more loads in Owlery using the standardized external payload.\n\nSend the freight total in cents on each load, for example `\"priceInCents\": 12500, \"currencyCode\": \"CAD\"`. Search Loads and Load Updated return the resolved total as `\"price\": {\"cents\": 12500, \"currencyCode\": \"CAD\"}` when available. A missing price and a zero price have different meanings.",
+        "description": "This endpoint allows brokers to create one or more loads in Owlery using the standardized external payload.\n\nSend the freight total in cents on each load, for example `\"priceInCents\": 12500, \"currencyCode\": \"CAD\"`. Search Loads and Load Updated return the resolved total as `\"price\": {\"cents\": 12500, \"currencyCode\": \"CAD\"}` when available. A missing price and a zero price have different meanings.\n\nFor stops, use `pickup` or `dropoff`. Both `pickup` and `Pickup` are accepted. Freight units accept `pallet`, `lb` and `in` as well as `Pallet`, `LB` and `IN`. Search Loads and Load Updated return `pickup` with units such as `Pallet` and `LB`.",
         "operationId": "createLoads",
         "requestBody": {
           "required": true,
@@ -3846,7 +3846,7 @@
           "shipper-items"
         ],
         "summary": "Create or Update Items",
-        "description": "Create or update one or more inventory items. Most integrations send standard items without `variants`. When a facility uses an alternate SKU, an item may instead include nested variants and facility-specific conversions. A nested variant is stored as a regular inventory item linked to its parent item; it does not require or inherit the parent item's packaging. Identify facilities with `companyEmailDomain` rather than an internal facility organization ID. If a variant fails validation, the parent item and other valid variants may still be ingested and the endpoint returns `207` with per-SKU failures.\n\nFor a nonempty `packaging` array, include a top-level `Pallet` with no parent. For each child, send its `parentType` and quantity per parent. For example, 12 Each per Case and 50 Case per Pallet gives 600 Each per Pallet. Check `failures` on a 207 response.",
+        "description": "Create or update one or more inventory items. Most integrations send standard items without `variants`. When a facility uses an alternate SKU, an item may instead include nested variants and facility-specific conversions. A nested variant is stored as a regular inventory item linked to its parent item; it does not require or inherit the parent item's packaging. Identify facilities with `companyEmailDomain` rather than an internal facility organization ID. If a variant fails validation, the parent item and other valid variants may still be ingested and the endpoint returns `207` with per-SKU failures.\n\nFor a nonempty `packaging` array, include a top-level `Pallet` with no parent. For each child, send its `parentType` and quantity per parent. For example, 12 Each per Case and 50 Case per Pallet gives 600 Each per Pallet. Check `failures` on a 207 response.\n\nBoth item endpoints accept `case` and `Case` for packaging type, and `pallet` and `Pallet` for parentType.",
         "operationId": "createOrUpdateItems",
         "requestBody": {
           "required": true,
@@ -4416,7 +4416,7 @@
           "shipper-rate-quote"
         ],
         "summary": "Create Standalone Rate Quote",
-        "description": "Request freight rate quotes without an existing order. At least one `pickup` and one `dropoff` stop are required. Returns the rate quote ID and any responses received synchronously from integrations.",
+        "description": "Request freight rate quotes without an existing order. At least one `pickup` and one `dropoff` stop are required. Returns the rate quote ID and any responses received synchronously from integrations.\n\nYou can send `pickup` or `Pickup` and `dropoff` or `Dropoff`. Quote retrieval returns `Pickup` and `Dropoff`.",
         "operationId": "createStandaloneRateQuote",
         "requestBody": {
           "required": true,
@@ -8366,7 +8366,7 @@
               "Dropoff",
               "ProNumber"
             ],
-            "description": "Reference number type."
+            "description": "Use Pickup, Dropoff and ProNumber for reference types. Load and quote requests also accept pickup, dropoff and proNumber. Reference values retain their original case."
           },
           "value": {
             "type": "string",
