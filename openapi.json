@@ -115,7 +115,7 @@
           "shipper-plan"
         ],
         "summary": "Create a Plan",
-        "description": "This endpoint creates a transportation plan for one or more orders.\n\nEach order may include pallet rows in `loadItems`. Pallet rows are checked before anything in the request is saved: if any order has invalid pallet rows (`400`) or omits the pallet rows of an order that already has them (`409`), the whole request is rejected and nothing is saved. A `200` response means only that the orders were saved; existing quotes and loads are not recalculated when an order's items or pallet rows change.",
+        "description": "This endpoint creates a transportation plan for one or more orders.\n\nEach order may include pallet rows in `loadItems`. Pallet rows are checked before anything in the request is saved: if any order has invalid pallet rows (`400`) or omits the pallet rows of an order that already has them (`409`), the whole request is rejected and nothing is saved. A `200` response means only that the orders were saved; existing quotes and loads are not recalculated when an order's items or pallet rows change.\n\nTo save packaging conversions, use `POST /items` or `PUT /items/sku/{sku}` first. Reference the saved SKU in `items[].inventory.sku`. The `loadItems` array describes pallets on this shipment. It does not update SKU packaging.",
         "operationId": "createPlan",
         "requestBody": {
           "required": true,
@@ -674,7 +674,7 @@
                       "stops": [
                         {
                           "index": 0,
-                          "type": "Pickup",
+                          "type": "pickup",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -684,11 +684,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -732,7 +732,7 @@
                         },
                         {
                           "index": 1,
-                          "type": "Dropoff",
+                          "type": "dropoff",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -742,11 +742,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -852,7 +852,7 @@
                       "stops": [
                         {
                           "index": 0,
-                          "type": "Pickup",
+                          "type": "pickup",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -862,11 +862,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -910,7 +910,7 @@
                         },
                         {
                           "index": 1,
-                          "type": "Pickup",
+                          "type": "pickup",
                           "orders": [
                             {
                               "orderNumber": "ORD-10002"
@@ -920,11 +920,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -968,7 +968,7 @@
                         },
                         {
                           "index": 2,
-                          "type": "Dropoff",
+                          "type": "dropoff",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -978,11 +978,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -1014,7 +1014,7 @@
                         },
                         {
                           "index": 3,
-                          "type": "Dropoff",
+                          "type": "dropoff",
                           "orders": [
                             {
                               "orderNumber": "ORD-10002"
@@ -1024,11 +1024,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -1142,7 +1142,7 @@
                       "stops": [
                         {
                           "index": 0,
-                          "type": "Pickup",
+                          "type": "pickup",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -1152,11 +1152,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -1200,7 +1200,7 @@
                         },
                         {
                           "index": 1,
-                          "type": "Pickup",
+                          "type": "pickup",
                           "orders": [
                             {
                               "orderNumber": "ORD-10002"
@@ -1210,11 +1210,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -1258,7 +1258,7 @@
                         },
                         {
                           "index": 2,
-                          "type": "Dropoff",
+                          "type": "dropoff",
                           "orders": [
                             {
                               "orderNumber": "ORD-10002"
@@ -1268,11 +1268,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -1304,7 +1304,7 @@
                         },
                         {
                           "index": 3,
-                          "type": "Dropoff",
+                          "type": "dropoff",
                           "orders": [
                             {
                               "orderNumber": "ORD-10001"
@@ -1314,11 +1314,11 @@
                             {
                               "quantity": {
                                 "count": 10,
-                                "unit": "Pallet"
+                                "unit": "pallet"
                               },
                               "weight": {
                                 "value": 1200,
-                                "unit": "LB"
+                                "unit": "lb"
                               },
                               "description": "Frozen prepared meals"
                             }
@@ -2100,12 +2100,12 @@
                       "code": "LH001",
                       "unitCount": 1,
                       "unitPrice": 200000,
-                      "unitOfMeasure": "shipment",
+                      "unitOfMeasure": "each",
                       "weight": {
                         "value": 15000,
                         "unit": "lb"
                       },
-                      "class": "70"
+                      "class": "CLASS_70"
                     },
                     {
                       "description": "Fuel surcharge",
@@ -2224,12 +2224,12 @@
                       "currencyCode": "USD",
                       "unitCount": 1,
                       "unitPrice": 200000,
-                      "unitOfMeasure": "shipment",
+                      "unitOfMeasure": "each",
                       "weight": {
                         "value": 15000,
                         "unit": "lb"
                       },
-                      "class": "70",
+                      "class": "CLASS_70",
                       "code": "LH001"
                     },
                     {
@@ -2440,7 +2440,7 @@
           "carrier-loads"
         ],
         "summary": "Create Loads",
-        "description": "This endpoint allows brokers to create one or more loads in Owlery using the standardized external payload.",
+        "description": "This endpoint allows brokers to create one or more loads in Owlery using the standardized external payload.\n\nSend the freight total in cents on each load, for example `\"priceInCents\": 12500, \"currencyCode\": \"CAD\"`. Search Loads and Load Updated return the resolved total as `\"price\": {\"cents\": 12500, \"currencyCode\": \"CAD\"}` when available. A missing price and a zero price have different meanings.",
         "operationId": "createLoads",
         "requestBody": {
           "required": true,
@@ -2524,10 +2524,7 @@
                             "isTurnable": false,
                             "class": "70",
                             "nmfcCode": "12345",
-                            "cargoValue": {
-                              "cents": 900000,
-                              "currencyCode": "USD"
-                            }
+                            "cargoValueInCents": 900000
                           }
                         ],
                         "referenceNumbers": [
@@ -2574,10 +2571,7 @@
                             "isTurnable": false,
                             "class": "70",
                             "nmfcCode": "12345",
-                            "cargoValue": {
-                              "cents": 900000,
-                              "currencyCode": "USD"
-                            }
+                            "cargoValueInCents": 900000
                           }
                         ],
                         "referenceNumbers": [
@@ -3852,7 +3846,7 @@
           "shipper-items"
         ],
         "summary": "Create or Update Items",
-        "description": "Create or update one or more inventory items. Most integrations send standard items without `variants`. When a facility uses an alternate SKU, an item may instead include nested variants and facility-specific conversions. A nested variant is stored as a regular inventory item linked to its parent item; it does not require or inherit the parent item's packaging. Identify facilities with `companyEmailDomain` rather than an internal facility organization ID. If a variant fails validation, the parent item and other valid variants may still be ingested and the endpoint returns `207` with per-SKU failures.",
+        "description": "Create or update one or more inventory items. Most integrations send standard items without `variants`. When a facility uses an alternate SKU, an item may instead include nested variants and facility-specific conversions. A nested variant is stored as a regular inventory item linked to its parent item; it does not require or inherit the parent item's packaging. Identify facilities with `companyEmailDomain` rather than an internal facility organization ID. If a variant fails validation, the parent item and other valid variants may still be ingested and the endpoint returns `207` with per-SKU failures.\n\nFor a nonempty `packaging` array, include a top-level `Pallet` with no parent. For each child, send its `parentType` and quantity per parent. For example, 12 Each per Case and 50 Case per Pallet gives 600 Each per Pallet. Check `failures` on a 207 response.",
         "operationId": "createOrUpdateItems",
         "requestBody": {
           "required": true,
@@ -3995,7 +3989,7 @@
           "shipper-items"
         ],
         "summary": "Update Item by SKU",
-        "description": "This endpoint allows shippers to update an existing inventory item by its SKU.",
+        "description": "Update an existing SKU identified by the URL. You can send just the packaging levels that changed. Send the complete row for each changed level, including any weight and dimensions to keep. Sending only a parent or only a quantity can leave the conversion incomplete.",
         "operationId": "updateItemBySku",
         "parameters": [
           {
@@ -4023,9 +4017,12 @@
                 "isStackable": false,
                 "packaging": [
                   {
-                    "type": "Pallet",
+                    "type": "Case",
+                    "parentType": "Pallet",
+                    "ti": 10,
+                    "hi": 5,
                     "weight": {
-                      "value": 1000,
+                      "value": 20,
                       "unit": "LB"
                     }
                   }
@@ -4241,7 +4238,7 @@
           "shipper-rate-quote"
         ],
         "summary": "Get Rate Quote",
-        "description": "Retrieve a rate quote and all of its carrier responses by short ID.",
+        "description": "Retrieve a rate quote and all of its carrier responses by short ID.\n\nEach classified item in `stops[].items[]` returns a numeric string such as `\"65\"` or `\"77.5\"`, including on older quotes. Reuse `class` directly in standalone quote and load requests. Unclassified items omit the field.",
         "operationId": "getRateQuote",
         "parameters": [
           {
@@ -6102,8 +6099,8 @@
           "type": {
             "type": "string",
             "enum": [
-              "Pickup",
-              "Dropoff"
+              "pickup",
+              "dropoff"
             ],
             "description": "Type of stop."
           },
@@ -6117,7 +6114,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
+              "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/items/items"
             },
             "description": "Freight items associated with this stop."
           },
@@ -6404,6 +6401,7 @@
               "Unknown",
               "Order",
               "ProNumber",
+              "Quote",
               "FreightPO",
               "TrailerSealNumber",
               "TrailerNumber"
@@ -6847,26 +6845,26 @@
           "class": {
             "type": "string",
             "enum": [
-              "50",
-              "55",
-              "60",
-              "65",
-              "70",
-              "77.5",
-              "85",
-              "92.5",
-              "100",
-              "110",
-              "125",
-              "150",
-              "175",
-              "200",
-              "250",
-              "300",
-              "400",
-              "500"
+              "CLASS_50",
+              "CLASS_55",
+              "CLASS_60",
+              "CLASS_65",
+              "CLASS_70",
+              "CLASS_77_5",
+              "CLASS_85",
+              "CLASS_92_5",
+              "CLASS_100",
+              "CLASS_110",
+              "CLASS_125",
+              "CLASS_150",
+              "CLASS_175",
+              "CLASS_200",
+              "CLASS_250",
+              "CLASS_300",
+              "CLASS_400",
+              "CLASS_500"
             ],
-            "description": "Freight class."
+            "description": "Invoice submissions and invoice webhooks use the same freight class codes as Plan pallet rows, for example CLASS_65 or CLASS_77_5."
           }
         }
       },
@@ -7933,7 +7931,9 @@
               "Reefer",
               "Flatbed",
               "Drayage",
-              "Tanker"
+              "Tanker",
+              "BoxTruck",
+              "Bulk"
             ],
             "description": "Equipment type."
           },
@@ -7942,8 +7942,9 @@
             "description": "ISO currency code."
           },
           "priceInCents": {
-            "type": "number",
-            "description": "Total price in cents."
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optional freight total in cents, in the currency specified by currencyCode. Zero is valid."
           },
           "distance": {
             "$ref": "#/components/schemas/Distance"
@@ -8121,14 +8122,6 @@
           "dimensions": {
             "$ref": "#/components/schemas/Dimensions"
           },
-          "cargoValue": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Price"
-              }
-            ],
-            "description": "Declared cargo value."
-          },
           "isStackable": {
             "type": "boolean",
             "description": "Whether the shipment can be stacked."
@@ -8159,11 +8152,17 @@
               "400",
               "500"
             ],
-            "description": "Freight class."
+            "description": "Freight class as a numeric string, such as \"65\" or \"77.5\".",
+            "example": "65"
           },
           "nmfcCode": {
             "type": "string",
             "description": "NMFC code."
+          },
+          "cargoValueInCents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Declared cargo value in cents for this item, separate from the freight total."
           }
         }
       },
@@ -8185,13 +8184,17 @@
               "Bottle",
               "Bag",
               "Pack",
+              "Tray",
               "Case",
               "Carton",
               "Pallet",
               "Skid",
               "Roll",
               "Pail",
-              "Tote"
+              "Drum",
+              "Tote",
+              "Kd",
+              "Poly"
             ],
             "description": "Quantity unit."
           }
@@ -8359,6 +8362,8 @@
               "SO",
               "BOL",
               "MBOL",
+              "Pickup",
+              "Dropoff",
               "ProNumber"
             ],
             "description": "Reference number type."
@@ -8488,9 +8493,6 @@
       },
       "CreateInventoryItem": {
         "type": "object",
-        "required": [
-          "sku"
-        ],
         "properties": {
           "sku": {
             "type": "string",
@@ -8521,7 +8523,7 @@
             "items": {
               "$ref": "#/components/schemas/InventoryItemPackaging"
             },
-            "description": "Optional packaging information for the parent item. When provided, the hierarchy must include a Pallet level. Nested variants do not accept or inherit packaging."
+            "description": "Omitting packaging or sending an empty array preserves all levels. Both endpoints keep unsubmitted levels. Only bulk ingestion requires a top-level Pallet when sending packaging. Nested variants do not inherit packaging."
           },
           "minimumOrderQuantity": {
             "$ref": "#/components/schemas/MinimumOrderQuantity"
@@ -8591,7 +8593,10 @@
                 },
                 "description": "Optional variant SKUs linked to this parent item. Variants are regular inventory items and do not require or inherit packaging."
               }
-            }
+            },
+            "required": [
+              "sku"
+            ]
           }
         ]
       },
@@ -8684,12 +8689,14 @@
               "Bottle",
               "Bag",
               "Pack",
+              "Tray",
               "Case",
               "Carton",
               "Pallet",
               "Skid",
               "Roll",
               "Pail",
+              "Drum",
               "Tote",
               "Kd",
               "Poly"
@@ -8709,12 +8716,14 @@
               "Bottle",
               "Bag",
               "Pack",
+              "Tray",
               "Case",
               "Carton",
               "Pallet",
               "Skid",
               "Roll",
               "Pail",
+              "Drum",
               "Tote",
               "Kd",
               "Poly"
@@ -8723,7 +8732,19 @@
           },
           "quantityPerParent": {
             "type": "number",
-            "description": "Number of this unit that fit in one parent unit (e.g., 10 Eaches per Case). Required if parentType is provided."
+            "description": "Number of these units in one parent. Send with parentType unless ti and hi supply the quantity. For a pallet conversion, saved ti and hi take precedence if both are omitted."
+          },
+          "ti": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Units per layer. For a direct child of Pallet, send ti and hi together. Their product sets quantityPerParent."
+          },
+          "hi": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Layers per pallet. To clear both ti and hi, send either as null and omit the other. Include a replacement quantity unless this unit already has a saved quantity per pallet."
           }
         }
       },
@@ -8752,21 +8773,21 @@
           "additionalReferenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Additional reference numbers to attach to the quote."
           },
           "additionalPickupReferenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Reference numbers to add to the pickup stop."
           },
           "additionalDropoffReferenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Reference numbers to add to the dropoff stop."
           }
@@ -8806,7 +8827,12 @@
             "type": "string",
             "enum": [
               "Dryvan",
-              "Reefer"
+              "Reefer",
+              "Flatbed",
+              "Drayage",
+              "Tanker",
+              "BoxTruck",
+              "Bulk"
             ],
             "description": "Equipment type. Defaults to Dryvan."
           },
@@ -8816,14 +8842,14 @@
           "referenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Reference numbers at the quote level."
           },
           "externalCustomerReferenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Reference numbers identifying the external customer associated with the quote."
           }
@@ -8857,14 +8883,14 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
+              "$ref": "#/components/schemas/CreateLoadItem"
             },
             "description": "Items being shipped at this stop."
           },
           "referenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/LoadReferenceNumber"
             },
             "description": "Stop-level reference numbers."
           }
@@ -9103,7 +9129,12 @@
             "type": "string",
             "enum": [
               "Dryvan",
-              "Reefer"
+              "Reefer",
+              "Flatbed",
+              "Drayage",
+              "Tanker",
+              "BoxTruck",
+              "Bulk"
             ],
             "description": "Equipment type."
           },
@@ -9181,7 +9212,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
+              "$ref": "#/components/schemas/CreateLoadItem"
             },
             "description": "Items at this stop."
           }
