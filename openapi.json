@@ -553,7 +553,7 @@
           "shipper-webhooks"
         ],
         "summary": "Orders Updated",
-        "description": "Webhook payload sent when orders are updated. Webhooks are sent when orders are marked as `closed` and no webhook has been sent previously (unless manually re-triggered). Orders reach `closed` status through: (1) Owlery API Order Confirmation via `/api/ext/v1/order/confirm`, (2) EDI Transactions (944/945), or (3) Integration Sync (e.g. WMS).",
+        "description": "Webhook payload sent when orders are fulfilled. Webhooks are sent when orders are marked as `closed` and no webhook has been sent previously (unless manually re-triggered). Orders reach `closed` status through: (1) Owlery API Order Confirmation via `/api/ext/v1/order/confirm`, (2) EDI Transactions (944/945), or (3) Integration Sync (e.g. WMS). Each request body is an array of up to 100 orders. This is separate from the `Order` event, which is documented in Order Synced.",
         "operationId": "webhookOrdersUpdated",
         "security": [],
         "requestBody": {
@@ -623,15 +623,15 @@
         }
       }
     },
-    "/webhooks/tenders-updated": {
+    "/webhooks/order-synced": {
       "post": {
         "x-webhook": true,
         "tags": [
           "shipper-webhooks"
         ],
-        "summary": "Tenders Updated",
-        "description": "Webhook payload sent when tenders are created, accepted, or BOLs are generated. Tender webhooks are sent when a tender reaches one of the following statuses: BOL Created, Carrier Selected, or Tendered. The `loadNumber` field is optional at this stage: some carriers do not return a load number until the tender is accepted. Before acceptance, Owlery only sends `loadNumber` when a real load number is already available, or when Universal Shipment ID enforcement is enabled for a supported Manual/EDI-style tender and the carrier/source tender identifier is intentionally used as the Owlery load number. The tendered carrier price is provided in `price.total` as an integer amount in cents (for example, 125000 means USD 1,250.00 when `currencyCode` is USD). This is the total for the tender, not an allocation per order. Match `orders[].orderNumber` to the `orderNumber` supplied in Create a Plan.",
-        "operationId": "webhookTendersUpdated",
+        "summary": "Order Synced",
+        "description": "Sent for the `Order` event when Owlery syncs orders from a connected system. Only orders with a customer are included. The payload is an array and identifies each order without its items. The same order can be sent more than once.",
+        "operationId": "webhookOrderSynced",
         "security": [],
         "requestBody": {
           "required": true,
@@ -640,766 +640,838 @@
               "schema": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/TenderWebhookMessage"
+                  "$ref": "#/components/schemas/OrderSyncedWebhook"
                 }
+              },
+              "example": [
+                {
+                  "id": "507f1f77bcf86cd799439066",
+                  "updatedAtInMs": 1776787200123,
+                  "source": "NetSuite",
+                  "sourceId": "123456",
+                  "orderNumber": "SO11112",
+                  "customer": {
+                    "name": "Example Retailer"
+                  },
+                  "isTest": false
+                }
+              ]
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook received successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Orders received successfully"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/tenders-updated": {
+      "post": {
+        "x-webhook": true,
+        "tags": [
+          "shipper-webhooks"
+        ],
+        "summary": "Tenders Updated",
+        "description": "Webhook payload sent when a load is tendered, a carrier is selected, or a BOL is created. Each request body is one JSON object for one tender, not an array. A carrier accepting the tender later does not send another Tender webhook, but `status` can already be `accepted` when the carrier accepts immediately. Test tenders are also sent, and the payload does not identify them as tests. The `loadNumber` field is optional at this stage: some carriers do not return a load number until the tender is accepted. Before acceptance, Owlery only sends `loadNumber` when a real load number is already available, or when Universal Shipment ID enforcement is enabled for a supported Manual/EDI-style tender and the carrier/source tender identifier is intentionally used as the Owlery load number. The tendered carrier price is provided in `price.total` as an integer amount in cents (for example, 125000 means USD 1,250.00 when `currencyCode` is USD). This is the total for the tender, not an allocation per order. Match `orders[].orderNumber` to the `orderNumber` supplied in Create a Plan.",
+        "operationId": "webhookTendersUpdated",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenderWebhookMessage"
               },
               "examples": {
                 "singleTender": {
                   "summary": "Single tender",
-                  "value": [
-                    {
-                      "id": "507f1f77bcf86cd799439011",
-                      "loadNumber": "LOAD-12345",
-                      "referenceNumbers": [
-                        {
-                          "type": "PO",
-                          "value": "PO-12345"
-                        },
-                        {
-                          "type": "BOL",
-                          "value": "BOL-67890"
-                        }
-                      ],
-                      "mode": "FTL",
-                      "equipmentType": "Reefer",
-                      "reeferSettings": {
-                        "minTemperature": 34,
-                        "maxTemperature": 38,
-                        "unit": "F",
-                        "sentryMode": "Continuous"
+                  "value": {
+                    "id": "507f1f77bcf86cd799439011",
+                    "loadNumber": "LOAD-12345",
+                    "referenceNumbers": [
+                      {
+                        "type": "PO",
+                        "value": "PO-12345"
                       },
-                      "isTeamRate": false,
-                      "isContractRate": true,
-                      "isDirectTender": false,
-                      "shipmentMode": "Normal",
-                      "stops": [
-                        {
-                          "index": 0,
-                          "type": "Pickup",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776758400000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776765600000
-                              }
+                      {
+                        "type": "BOL",
+                        "value": "BOL-67890"
+                      }
+                    ],
+                    "mode": "FTL",
+                    "equipmentType": "Reefer",
+                    "reeferSettings": {
+                      "minTemperature": 34,
+                      "maxTemperature": 38,
+                      "unit": "F",
+                      "sentryMode": "Continuous"
+                    },
+                    "isTeamRate": false,
+                    "isContractRate": true,
+                    "isDirectTender": false,
+                    "shipmentMode": "Truck",
+                    "stops": [
+                      {
+                        "index": 0,
+                        "type": "pickup",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
                             },
-                            "appointmentDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776762000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776763800000
-                              }
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776758400000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776765600000
                             }
                           },
-                          "facilityProfile": {
-                            "name": "Origin Warehouse",
-                            "location": {
-                              "street": "123 Main St",
-                              "city": "Chicago",
-                              "state": "IL",
-                              "zipcode": "60601",
-                              "countryCode": "US"
+                          "appointmentDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776762000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776763800000
                             }
                           }
                         },
-                        {
-                          "index": 1,
-                          "type": "Dropoff",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776870000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776873600000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Destination DC",
-                            "location": {
-                              "street": "456 First Ave",
-                              "city": "New York",
-                              "state": "NY",
-                              "zipcode": "10001",
-                              "countryCode": "US"
-                            }
+                        "facilityProfile": {
+                          "name": "Origin Warehouse",
+                          "location": {
+                            "street": "123 Main St",
+                            "city": "Chicago",
+                            "state": "IL",
+                            "zipcode": "60601",
+                            "countryCode": "US"
                           }
                         }
-                      ],
-                      "orders": [
-                        {
-                          "orderNumber": "ORD-10001",
-                          "pickupStopIndex": 0,
-                          "dropoffStopIndex": 1,
-                          "pickupSequenceNumber": 0,
-                          "dropoffSequenceNumber": 0
-                        }
-                      ],
-                      "price": {
-                        "total": 125000,
-                        "currencyCode": "USD"
                       },
-                      "lineItems": [
-                        {
-                          "description": "Line haul",
-                          "category": "lineHaul",
-                          "total": 100000,
-                          "code": "LH001",
-                          "unitCount": 1,
-                          "unitPrice": 100000
+                      {
+                        "index": 1,
+                        "type": "dropoff",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776870000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776873600000
+                            }
+                          }
                         },
-                        {
-                          "description": "Fuel surcharge",
-                          "category": "fuelSurcharge",
-                          "total": 25000,
-                          "code": "FSC"
+                        "facilityProfile": {
+                          "name": "Destination DC",
+                          "location": {
+                            "street": "456 First Ave",
+                            "city": "New York",
+                            "state": "NY",
+                            "zipcode": "10001",
+                            "countryCode": "US"
+                          }
                         }
-                      ],
-                      "broker": {
-                        "name": "Great Freight LLC",
-                        "address": "789 Carrier Blvd, Dallas, TX 75201",
-                        "phone": "+12145551234",
-                        "email": "dispatch@greatfreight.com",
-                        "mcNumber": "MC123456",
-                        "dotNumber": "DOT789012",
-                        "scac": "GRFT"
+                      }
+                    ],
+                    "orders": [
+                      {
+                        "orderNumber": "ORD-10001",
+                        "pickupStopIndex": 0,
+                        "dropoffStopIndex": 1,
+                        "pickupSequenceNumber": 0,
+                        "dropoffSequenceNumber": 0,
+                        "dropOffStopIndex": 1
+                      }
+                    ],
+                    "price": {
+                      "total": 125000,
+                      "currencyCode": "USD"
+                    },
+                    "lineItems": [
+                      {
+                        "description": "Line haul",
+                        "category": "lineHaul",
+                        "total": 100000,
+                        "code": "507f1f77bcf86cd799439100",
+                        "unitCount": 1,
+                        "unitPrice": 100000
                       },
-                      "status": "Tendered",
-                      "updatedAtInMs": 1776787200000,
-                      "updatedBy": "user@example.com"
-                    }
-                  ]
+                      {
+                        "description": "Fuel surcharge",
+                        "category": "fuelSurcharge",
+                        "total": 25000,
+                        "code": "507f1f77bcf86cd799439101"
+                      }
+                    ],
+                    "broker": {
+                      "name": "Great Freight LLC",
+                      "address": {
+                        "street": "789 Carrier Blvd",
+                        "city": "Dallas",
+                        "state": "TX",
+                        "zipcode": "75201",
+                        "countryCode": "US"
+                      },
+                      "phone": "+12145551234",
+                      "email": "dispatch@greatfreight.com",
+                      "mcNumber": "MC123456",
+                      "dotNumber": "DOT789012",
+                      "scac": "GRFT"
+                    },
+                    "status": "tendered",
+                    "updatedAtInMs": 1776787200000,
+                    "updatedBy": "507f1f77bcf86cd799439044"
+                  }
                 },
                 "consolidatedTender": {
                   "summary": "Consolidated tender with header-level order mapping",
-                  "value": [
-                    {
-                      "id": "507f1f77bcf86cd799439022",
-                      "loadNumber": "LOAD-98765",
-                      "referenceNumbers": [
-                        {
-                          "type": "PO",
-                          "value": "PO-12345"
-                        },
-                        {
-                          "type": "BOL",
-                          "value": "BOL-67890"
-                        }
-                      ],
-                      "mode": "FTL",
-                      "equipmentType": "Reefer",
-                      "reeferSettings": {
-                        "minTemperature": 34,
-                        "maxTemperature": 38,
-                        "unit": "F",
-                        "sentryMode": "Continuous"
+                  "value": {
+                    "id": "507f1f77bcf86cd799439022",
+                    "loadNumber": "LOAD-98765",
+                    "referenceNumbers": [
+                      {
+                        "type": "PO",
+                        "value": "PO-12345"
                       },
-                      "isTeamRate": false,
-                      "isContractRate": true,
-                      "isDirectTender": false,
-                      "shipmentMode": "Normal",
-                      "stops": [
-                        {
-                          "index": 0,
-                          "type": "Pickup",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776758400000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776765600000
-                              }
+                      {
+                        "type": "BOL",
+                        "value": "BOL-67890"
+                      }
+                    ],
+                    "mode": "FTL",
+                    "equipmentType": "Reefer",
+                    "reeferSettings": {
+                      "minTemperature": 34,
+                      "maxTemperature": 38,
+                      "unit": "F",
+                      "sentryMode": "Continuous"
+                    },
+                    "isTeamRate": false,
+                    "isContractRate": true,
+                    "isDirectTender": false,
+                    "shipmentMode": "Truck",
+                    "stops": [
+                      {
+                        "index": 0,
+                        "type": "pickup",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
                             },
-                            "appointmentDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776762000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776763800000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Origin Warehouse",
-                            "location": {
-                              "street": "123 Main St",
-                              "city": "Chicago",
-                              "state": "IL",
-                              "zipcode": "60601",
-                              "countryCode": "US"
-                            }
-                          }
-                        },
-                        {
-                          "index": 1,
-                          "type": "Pickup",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10002"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776758400000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776765600000
-                              }
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
                             },
-                            "appointmentDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776762000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776763800000
-                              }
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776758400000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776765600000
                             }
                           },
-                          "facilityProfile": {
-                            "name": "Second Origin Warehouse",
-                            "location": {
-                              "street": "500 Dock Rd",
-                              "city": "Milwaukee",
-                              "state": "WI",
-                              "zipcode": "53202",
-                              "countryCode": "US"
+                          "appointmentDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776762000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776763800000
                             }
                           }
                         },
-                        {
-                          "index": 2,
-                          "type": "Dropoff",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776870000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776873600000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Destination DC",
-                            "location": {
-                              "street": "456 First Ave",
-                              "city": "New York",
-                              "state": "NY",
-                              "zipcode": "10001",
-                              "countryCode": "US"
-                            }
-                          }
-                        },
-                        {
-                          "index": 3,
-                          "type": "Dropoff",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10002"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776870000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776873600000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Second Destination DC",
-                            "location": {
-                              "street": "900 Harbor Ave",
-                              "city": "Newark",
-                              "state": "NJ",
-                              "zipcode": "07114",
-                              "countryCode": "US"
-                            }
+                        "facilityProfile": {
+                          "name": "Origin Warehouse",
+                          "location": {
+                            "street": "123 Main St",
+                            "city": "Chicago",
+                            "state": "IL",
+                            "zipcode": "60601",
+                            "countryCode": "US"
                           }
                         }
-                      ],
-                      "orders": [
-                        {
-                          "orderNumber": "ORD-10001",
-                          "pickupStopIndex": 0,
-                          "dropoffStopIndex": 2,
-                          "pickupSequenceNumber": 0,
-                          "dropoffSequenceNumber": 0
-                        },
-                        {
-                          "orderNumber": "ORD-10002",
-                          "pickupStopIndex": 1,
-                          "dropoffStopIndex": 3,
-                          "pickupSequenceNumber": 1,
-                          "dropoffSequenceNumber": 1
-                        }
-                      ],
-                      "price": {
-                        "total": 125000,
-                        "currencyCode": "USD"
                       },
-                      "lineItems": [
-                        {
-                          "description": "Line haul",
-                          "category": "lineHaul",
-                          "total": 100000,
-                          "code": "LH001",
-                          "unitCount": 1,
-                          "unitPrice": 100000
+                      {
+                        "index": 1,
+                        "type": "pickup",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10002"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776758400000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776765600000
+                            }
+                          },
+                          "appointmentDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776762000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776763800000
+                            }
+                          }
                         },
-                        {
-                          "description": "Fuel surcharge",
-                          "category": "fuelSurcharge",
-                          "total": 25000,
-                          "code": "FSC"
+                        "facilityProfile": {
+                          "name": "Second Origin Warehouse",
+                          "location": {
+                            "street": "500 Dock Rd",
+                            "city": "Milwaukee",
+                            "state": "WI",
+                            "zipcode": "53202",
+                            "countryCode": "US"
+                          }
                         }
-                      ],
-                      "broker": {
-                        "name": "Great Freight LLC",
-                        "address": "789 Carrier Blvd, Dallas, TX 75201",
-                        "phone": "+12145551234",
-                        "email": "dispatch@greatfreight.com",
-                        "mcNumber": "MC123456",
-                        "dotNumber": "DOT789012",
-                        "scac": "GRFT"
                       },
-                      "status": "Tendered",
-                      "updatedAtInMs": 1776787200000,
-                      "updatedBy": "user@example.com"
-                    }
-                  ]
+                      {
+                        "index": 2,
+                        "type": "dropoff",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776870000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776873600000
+                            }
+                          }
+                        },
+                        "facilityProfile": {
+                          "name": "Destination DC",
+                          "location": {
+                            "street": "456 First Ave",
+                            "city": "New York",
+                            "state": "NY",
+                            "zipcode": "10001",
+                            "countryCode": "US"
+                          }
+                        }
+                      },
+                      {
+                        "index": 3,
+                        "type": "dropoff",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10002"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776870000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776873600000
+                            }
+                          }
+                        },
+                        "facilityProfile": {
+                          "name": "Second Destination DC",
+                          "location": {
+                            "street": "900 Harbor Ave",
+                            "city": "Newark",
+                            "state": "NJ",
+                            "zipcode": "07114",
+                            "countryCode": "US"
+                          }
+                        }
+                      }
+                    ],
+                    "orders": [
+                      {
+                        "orderNumber": "ORD-10001",
+                        "pickupStopIndex": 0,
+                        "dropoffStopIndex": 2,
+                        "pickupSequenceNumber": 0,
+                        "dropoffSequenceNumber": 0,
+                        "dropOffStopIndex": 2
+                      },
+                      {
+                        "orderNumber": "ORD-10002",
+                        "pickupStopIndex": 1,
+                        "dropoffStopIndex": 3,
+                        "pickupSequenceNumber": 1,
+                        "dropoffSequenceNumber": 1,
+                        "dropOffStopIndex": 3
+                      }
+                    ],
+                    "price": {
+                      "total": 125000,
+                      "currencyCode": "USD"
+                    },
+                    "lineItems": [
+                      {
+                        "description": "Line haul",
+                        "category": "lineHaul",
+                        "total": 100000,
+                        "code": "507f1f77bcf86cd799439100",
+                        "unitCount": 1,
+                        "unitPrice": 100000
+                      },
+                      {
+                        "description": "Fuel surcharge",
+                        "category": "fuelSurcharge",
+                        "total": 25000,
+                        "code": "507f1f77bcf86cd799439101"
+                      }
+                    ],
+                    "broker": {
+                      "name": "Great Freight LLC",
+                      "address": {
+                        "street": "789 Carrier Blvd",
+                        "city": "Dallas",
+                        "state": "TX",
+                        "zipcode": "75201",
+                        "countryCode": "US"
+                      },
+                      "phone": "+12145551234",
+                      "email": "dispatch@greatfreight.com",
+                      "mcNumber": "MC123456",
+                      "dotNumber": "DOT789012",
+                      "scac": "GRFT"
+                    },
+                    "status": "tendered",
+                    "updatedAtInMs": 1776787200000,
+                    "updatedBy": "507f1f77bcf86cd799439044"
+                  }
                 },
                 "multiOrderDifferentStopIndexes": {
                   "summary": "Multiple orders with different route and stop-type indexes",
                   "description": "Demonstrates that pickupStopIndex/dropoffStopIndex are route stop indexes, while pickupSequenceNumber/dropoffSequenceNumber are zero-based within pickup or dropoff stops only.",
-                  "value": [
-                    {
-                      "id": "507f1f77bcf86cd799439033",
-                      "loadNumber": "LOAD-24680",
-                      "referenceNumbers": [
-                        {
-                          "type": "PO",
-                          "value": "PO-MULTI-ORDER"
-                        },
-                        {
-                          "type": "BOL",
-                          "value": "BOL-MULTI-ORDER"
-                        }
-                      ],
-                      "mode": "FTL",
-                      "equipmentType": "Reefer",
-                      "reeferSettings": {
-                        "minTemperature": 34,
-                        "maxTemperature": 38,
-                        "unit": "F",
-                        "sentryMode": "Continuous"
+                  "value": {
+                    "id": "507f1f77bcf86cd799439033",
+                    "loadNumber": "LOAD-24680",
+                    "referenceNumbers": [
+                      {
+                        "type": "PO",
+                        "value": "PO-MULTI-ORDER"
                       },
-                      "isTeamRate": false,
-                      "isContractRate": true,
-                      "isDirectTender": false,
-                      "shipmentMode": "Normal",
-                      "stops": [
-                        {
-                          "index": 0,
-                          "type": "Pickup",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776758400000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776765600000
-                              }
+                      {
+                        "type": "BOL",
+                        "value": "BOL-MULTI-ORDER"
+                      }
+                    ],
+                    "mode": "FTL",
+                    "equipmentType": "Reefer",
+                    "reeferSettings": {
+                      "minTemperature": 34,
+                      "maxTemperature": 38,
+                      "unit": "F",
+                      "sentryMode": "Continuous"
+                    },
+                    "isTeamRate": false,
+                    "isContractRate": true,
+                    "isDirectTender": false,
+                    "shipmentMode": "Truck",
+                    "stops": [
+                      {
+                        "index": 0,
+                        "type": "pickup",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
                             },
-                            "appointmentDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776762000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776763800000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Order 10001 Pickup",
-                            "location": {
-                              "street": "123 Main St",
-                              "city": "Chicago",
-                              "state": "IL",
-                              "zipcode": "60601",
-                              "countryCode": "US"
-                            }
-                          }
-                        },
-                        {
-                          "index": 1,
-                          "type": "Pickup",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10002"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776758400000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776765600000
-                              }
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
                             },
-                            "appointmentDates": {
-                              "startAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776762000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/Chicago",
-                                "isDateOnly": false,
-                                "tsInMs": 1776763800000
-                              }
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776758400000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776765600000
                             }
                           },
-                          "facilityProfile": {
-                            "name": "Order 10002 Pickup",
-                            "location": {
-                              "street": "500 Dock Rd",
-                              "city": "Milwaukee",
-                              "state": "WI",
-                              "zipcode": "53202",
-                              "countryCode": "US"
+                          "appointmentDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776762000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776763800000
                             }
                           }
                         },
-                        {
-                          "index": 2,
-                          "type": "Dropoff",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10002"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776870000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776873600000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Order 10002 Dropoff",
-                            "location": {
-                              "street": "456 First Ave",
-                              "city": "New York",
-                              "state": "NY",
-                              "zipcode": "10001",
-                              "countryCode": "US"
-                            }
-                          }
-                        },
-                        {
-                          "index": 3,
-                          "type": "Dropoff",
-                          "orders": [
-                            {
-                              "orderNumber": "ORD-10001"
-                            }
-                          ],
-                          "items": [
-                            {
-                              "quantity": {
-                                "count": 10,
-                                "unit": "Pallet"
-                              },
-                              "weight": {
-                                "value": 1200,
-                                "unit": "LB"
-                              },
-                              "description": "Frozen prepared meals"
-                            }
-                          ],
-                          "dates": {
-                            "orderDates": {
-                              "startAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776870000000
-                              },
-                              "endAt": {
-                                "timeZone": "America/New_York",
-                                "isDateOnly": false,
-                                "tsInMs": 1776873600000
-                              }
-                            }
-                          },
-                          "facilityProfile": {
-                            "name": "Order 10001 Dropoff",
-                            "location": {
-                              "street": "900 Harbor Ave",
-                              "city": "Newark",
-                              "state": "NJ",
-                              "zipcode": "07114",
-                              "countryCode": "US"
-                            }
+                        "facilityProfile": {
+                          "name": "Order 10001 Pickup",
+                          "location": {
+                            "street": "123 Main St",
+                            "city": "Chicago",
+                            "state": "IL",
+                            "zipcode": "60601",
+                            "countryCode": "US"
                           }
                         }
-                      ],
-                      "orders": [
-                        {
-                          "orderNumber": "ORD-10001",
-                          "pickupStopIndex": 0,
-                          "dropoffStopIndex": 3,
-                          "pickupSequenceNumber": 0,
-                          "dropoffSequenceNumber": 1
-                        },
-                        {
-                          "orderNumber": "ORD-10002",
-                          "pickupStopIndex": 1,
-                          "dropoffStopIndex": 2,
-                          "pickupSequenceNumber": 1,
-                          "dropoffSequenceNumber": 0
-                        }
-                      ],
-                      "price": {
-                        "total": 125000,
-                        "currencyCode": "USD"
                       },
-                      "lineItems": [
-                        {
-                          "description": "Line haul",
-                          "category": "lineHaul",
-                          "total": 100000,
-                          "code": "LH001",
-                          "unitCount": 1,
-                          "unitPrice": 100000
+                      {
+                        "index": 1,
+                        "type": "pickup",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10002"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776758400000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776765600000
+                            }
+                          },
+                          "appointmentDates": {
+                            "startAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776762000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/Chicago",
+                              "isDateOnly": false,
+                              "tsInMs": 1776763800000
+                            }
+                          }
                         },
-                        {
-                          "description": "Fuel surcharge",
-                          "category": "fuelSurcharge",
-                          "total": 25000,
-                          "code": "FSC"
+                        "facilityProfile": {
+                          "name": "Order 10002 Pickup",
+                          "location": {
+                            "street": "500 Dock Rd",
+                            "city": "Milwaukee",
+                            "state": "WI",
+                            "zipcode": "53202",
+                            "countryCode": "US"
+                          }
                         }
-                      ],
-                      "broker": {
-                        "name": "Great Freight LLC",
-                        "address": "789 Carrier Blvd, Dallas, TX 75201",
-                        "phone": "+12145551234",
-                        "email": "dispatch@greatfreight.com",
-                        "mcNumber": "MC123456",
-                        "dotNumber": "DOT789012",
-                        "scac": "GRFT"
                       },
-                      "status": "Tendered",
-                      "updatedAtInMs": 1776787200000,
-                      "updatedBy": "user@example.com"
-                    }
-                  ]
+                      {
+                        "index": 2,
+                        "type": "dropoff",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10002"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776870000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776873600000
+                            }
+                          }
+                        },
+                        "facilityProfile": {
+                          "name": "Order 10002 Dropoff",
+                          "location": {
+                            "street": "456 First Ave",
+                            "city": "New York",
+                            "state": "NY",
+                            "zipcode": "10001",
+                            "countryCode": "US"
+                          }
+                        }
+                      },
+                      {
+                        "index": 3,
+                        "type": "dropoff",
+                        "orders": [
+                          {
+                            "orderNumber": "ORD-10001"
+                          }
+                        ],
+                        "items": [
+                          {
+                            "quantity": {
+                              "count": 10,
+                              "unit": "pallet"
+                            },
+                            "weight": {
+                              "value": 1200,
+                              "unit": "lb"
+                            },
+                            "description": "Frozen prepared meals"
+                          }
+                        ],
+                        "dates": {
+                          "orderDates": {
+                            "startAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776870000000
+                            },
+                            "endAt": {
+                              "timeZone": "America/New_York",
+                              "isDateOnly": false,
+                              "tsInMs": 1776873600000
+                            }
+                          }
+                        },
+                        "facilityProfile": {
+                          "name": "Order 10001 Dropoff",
+                          "location": {
+                            "street": "900 Harbor Ave",
+                            "city": "Newark",
+                            "state": "NJ",
+                            "zipcode": "07114",
+                            "countryCode": "US"
+                          }
+                        }
+                      }
+                    ],
+                    "orders": [
+                      {
+                        "orderNumber": "ORD-10001",
+                        "pickupStopIndex": 0,
+                        "dropoffStopIndex": 3,
+                        "pickupSequenceNumber": 0,
+                        "dropoffSequenceNumber": 1,
+                        "dropOffStopIndex": 3
+                      },
+                      {
+                        "orderNumber": "ORD-10002",
+                        "pickupStopIndex": 1,
+                        "dropoffStopIndex": 2,
+                        "pickupSequenceNumber": 1,
+                        "dropoffSequenceNumber": 0,
+                        "dropOffStopIndex": 2
+                      }
+                    ],
+                    "price": {
+                      "total": 125000,
+                      "currencyCode": "USD"
+                    },
+                    "lineItems": [
+                      {
+                        "description": "Line haul",
+                        "category": "lineHaul",
+                        "total": 100000,
+                        "code": "507f1f77bcf86cd799439100",
+                        "unitCount": 1,
+                        "unitPrice": 100000
+                      },
+                      {
+                        "description": "Fuel surcharge",
+                        "category": "fuelSurcharge",
+                        "total": 25000,
+                        "code": "507f1f77bcf86cd799439101"
+                      }
+                    ],
+                    "broker": {
+                      "name": "Great Freight LLC",
+                      "address": {
+                        "street": "789 Carrier Blvd",
+                        "city": "Dallas",
+                        "state": "TX",
+                        "zipcode": "75201",
+                        "countryCode": "US"
+                      },
+                      "phone": "+12145551234",
+                      "email": "dispatch@greatfreight.com",
+                      "mcNumber": "MC123456",
+                      "dotNumber": "DOT789012",
+                      "scac": "GRFT"
+                    },
+                    "status": "tendered",
+                    "updatedAtInMs": 1776787200000,
+                    "updatedBy": "507f1f77bcf86cd799439044"
+                  }
                 }
               }
             }
@@ -1536,7 +1608,7 @@
           "shipper-webhooks"
         ],
         "summary": "Order Load Stop Dates Updated",
-        "description": "Webhook payload sent when a tendered order's related load stop estimated, appointment, or actual dates are first populated or later changed. This includes the initial tender when those load dates first become available. The payload is order-based: each stop `index` is zero-based within the order itself, not within the underlying load, so the index is `0` for pickup and `1` for dropoff even when the load is consolidated across more stops. Owlery only sends this webhook for orders it tendered, because Owlery must have the order-to-load stop mapping from the tender/BOL flow.\n\n### Stop Date Types\n\nEach date group describes the same pickup or dropoff stop:\n\n| Field | Meaning | `startAt` | `endAt` |\n| --- | --- | --- | --- |\n| `orderDates` | The customer's requested pickup or delivery window. | Start of the requested window. | End of the requested window. |\n| `estimatedDates` | The estimated pickup or delivery window. | Start of the estimated window. | End of the estimated window. |\n| `appointmentDates` | The scheduled appointment window at the facility. | Start of the appointment. | End of the appointment. |\n| `actualDates` | Recorded in and out times at the stop. | Actual in-time (arrival). | Actual out-time (departure). |\n\nStart and end refer to one stop, not to the pickup and delivery ends of the load.\n\n### Partial Dates and Date-Only Values\n\nThe webhook can arrive before all dates are known. All four date groups are optional, and `startAt` and `endAt` are independently optional within each group. For example, `actualDates` can contain an arrival time before a departure time is available. Read only the values provided; do not require a complete set of dates.\n\nFor each changed stop, Owlery includes its available date groups, not just the individual date field that changed.\n\nWhen a pickup stop has both `actualDates.startAt` and `actualDates.endAt`, the order is considered picked up. Carrier data can be incomplete, so either actual date may be missing even after pickup. When consuming this webhook, apply your business rules to partial actual dates rather than assuming a missing value means pickup has not occurred. For example, decide whether an out-time without an in-time is enough to mark the order as picked up, or whether your workflow needs additional confirmation.\n\nEach supplied value contains `dateTime`, `timeZone`, and `isDateOnly`. When `isDateOnly` is `false`, use the date and time. When it is `true`, interpret the value as a calendar date in `timeZone`, without a specific time. The `dateTime` field is still an ISO8601 timestamp; the flag determines whether its time portion is meaningful.",
+        "description": "Webhook payload sent when a tendered order's related load stop estimated, appointment, or actual dates are first populated or later changed. This includes the initial tender when those load dates first become available. The payload is order-based: each stop `index` is zero-based within the order itself, not within the underlying load, so the index is `0` for pickup and `1` for dropoff even when the load is consolidated across more stops. Owlery only sends this webhook for orders it tendered, because Owlery must have the order-to-load stop mapping from the tender/BOL flow.\n\n### Stop Date Types\n\nEach date group describes the same pickup or dropoff stop:\n\n| Field | Meaning | `startAt` | `endAt` |\n| --- | --- | --- | --- |\n| `orderDates` | The customer's requested pickup or delivery window. | Start of the requested window. | End of the requested window. |\n| `estimatedDates` | The estimated pickup or delivery window. | Start of the estimated window. | End of the estimated window. |\n| `appointmentDates` | The scheduled appointment window at the facility. | Start of the appointment. | End of the appointment. |\n| `actualDates` | Recorded in and out times at the stop. | Actual in-time (arrival). | Actual out-time (departure). |\n\nStart and end refer to one stop, not to the pickup and delivery ends of the load.\n\n### Partial Dates and Date-Only Values\n\nThe webhook can arrive before all dates are known. All four date groups are optional, and `startAt` and `endAt` are independently optional within each group. For example, `actualDates` can contain an arrival time before a departure time is available. Read only the values provided; do not require a complete set of dates.\n\nFor each changed stop, Owlery includes its available date groups, not just the individual date field that changed.\n\nWhen a pickup stop has both `actualDates.startAt` and `actualDates.endAt`, the order is considered picked up. Carrier data can be incomplete, so either actual date may be missing even after pickup. When consuming this webhook, apply your business rules to partial actual dates rather than assuming a missing value means pickup has not occurred. For example, decide whether an out-time without an in-time is enough to mark the order as picked up, or whether your workflow needs additional confirmation.\n\nEach supplied value contains `tsInMs`, `timeZone`, and `isDateOnly`, plus the deprecated `dateTime`. When `isDateOnly` is `false`, use the date and time. When it is `true`, interpret the value as a calendar date in `timeZone`, without a specific time. `tsInMs` is still a full timestamp; the flag determines whether its time portion is meaningful.\n\nTest and parcel loads do not send this webhook.",
         "operationId": "webhookOrderLoadStopDatesUpdated",
         "security": [],
         "requestBody": {
@@ -1565,11 +1637,13 @@
                           "stopType": "pickup",
                           "orderDates": {
                             "startAt": {
+                              "tsInMs": 1776758400000,
                               "dateTime": "2026-04-21T08:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776765600000,
                               "dateTime": "2026-04-21T10:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1577,11 +1651,13 @@
                           },
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776758400000,
                               "dateTime": "2026-04-21T08:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776765600000,
                               "dateTime": "2026-04-21T10:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1589,11 +1665,13 @@
                           },
                           "appointmentDates": {
                             "startAt": {
+                              "tsInMs": 1776762000000,
                               "dateTime": "2026-04-21T09:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776763800000,
                               "dateTime": "2026-04-21T09:30:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1605,6 +1683,7 @@
                           "stopType": "dropoff",
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776870000000,
                               "dateTime": "2026-04-22T15:00:00.000Z",
                               "timeZone": "America/New_York",
                               "isDateOnly": false
@@ -1612,6 +1691,7 @@
                           },
                           "actualDates": {
                             "startAt": {
+                              "tsInMs": 1776870720000,
                               "dateTime": "2026-04-22T15:12:00.000Z",
                               "timeZone": "America/New_York",
                               "isDateOnly": false
@@ -1637,11 +1717,13 @@
                           "stopType": "pickup",
                           "orderDates": {
                             "startAt": {
+                              "tsInMs": 1776758400000,
                               "dateTime": "2026-04-21T08:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776765600000,
                               "dateTime": "2026-04-21T10:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1649,11 +1731,13 @@
                           },
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776758400000,
                               "dateTime": "2026-04-21T08:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776765600000,
                               "dateTime": "2026-04-21T10:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1661,11 +1745,13 @@
                           },
                           "appointmentDates": {
                             "startAt": {
+                              "tsInMs": 1776762000000,
                               "dateTime": "2026-04-21T09:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
                             },
                             "endAt": {
+                              "tsInMs": 1776763800000,
                               "dateTime": "2026-04-21T09:30:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1677,6 +1763,7 @@
                           "stopType": "dropoff",
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776870000000,
                               "dateTime": "2026-04-22T15:00:00.000Z",
                               "timeZone": "America/New_York",
                               "isDateOnly": false
@@ -1684,6 +1771,7 @@
                           },
                           "actualDates": {
                             "startAt": {
+                              "tsInMs": 1776870720000,
                               "dateTime": "2026-04-22T15:12:00.000Z",
                               "timeZone": "America/New_York",
                               "isDateOnly": false
@@ -1704,6 +1792,7 @@
                           "stopType": "pickup",
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776769200000,
                               "dateTime": "2026-04-21T11:00:00.000Z",
                               "timeZone": "America/Chicago",
                               "isDateOnly": false
@@ -1715,6 +1804,7 @@
                           "stopType": "dropoff",
                           "estimatedDates": {
                             "startAt": {
+                              "tsInMs": 1776934800000,
                               "dateTime": "2026-04-23T09:00:00.000Z",
                               "timeZone": "America/New_York",
                               "isDateOnly": false
@@ -1860,7 +1950,7 @@
           "shipper-webhooks"
         ],
         "summary": "Load Updated",
-        "description": "Sent when load details other than stop dates change, such as pallet quantity, dimensions, equipment, freight price, tracking, or cancellation status. Contact `support@owlery.ai` to enable this webhook.\n\nThe payload is an array with one record per associated order. Each record contains the same load fields as a single Search Loads (`POST /api/ext/v1/loads/search`) result, plus `orderNumber`, `source`, and `sourceId` when available, all at the top level. `stops` lists the full load route, not just the stops for that order. Load fields repeat for each associated order; do not sum pallet counts or freight prices across those records.\n\nThe payload is a current snapshot, not a list of changed fields. The separate Order Load Stop Dates Updated webhook still reports changed order stops in its own format.",
+        "description": "Sent when load details other than stop dates change, such as pallet quantity, dimensions, equipment, freight price, tracking, or cancellation status. Contact `support@owlery.ai` to enable this webhook.\n\nThe payload is an array with one record per associated order. Each record contains the same load fields as a single Search Loads (`POST /api/ext/v1/loads/search`) result, plus `orderNumber`, `source`, and `sourceId` when available, all at the top level. `stops` lists the full load route, not just the stops for that order. Load fields repeat for each associated order; do not sum pallet counts or freight prices across those records.\n\nThe payload is a current snapshot, not a list of changed fields. The separate Order Load Stop Dates Updated webhook still reports changed order stops in its own format.\n\nTest loads do not send this webhook.",
         "operationId": "webhookLoadUpdated",
         "security": [],
         "requestBody": {
@@ -2072,7 +2162,7 @@
           "shipper-webhooks"
         ],
         "summary": "Invoices Updated",
-        "description": "Webhook payload sent when invoices are created or updated in Owlery. Sent when invoices are created or modified, when invoice status changes (e.g., from unpaid to paid), or when invoices are associated with loads.",
+        "description": "Webhook payload sent when invoices are created or updated in Owlery. Sent when invoices are created or modified, when invoice status changes (e.g., from unpaid to paid), or when invoices are associated with loads. Each request body is one JSON object for one invoice, not an array. Draft and test invoices are not sent.",
         "operationId": "webhookInvoicesUpdated",
         "security": [],
         "requestBody": {
@@ -2080,95 +2170,90 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/InvoiceWebhook"
-                }
+                "$ref": "#/components/schemas/InvoiceWebhook"
               },
-              "example": [
-                {
-                  "invoiceNumber": "INV-2024-001",
-                  "updatedAtInMs": 1705399200123,
-                  "loadNumbers": [
-                    "LOAD-12345",
-                    "LOAD-12346"
-                  ],
-                  "invoicedAt": "2024-01-15T10:30:00Z",
-                  "dueAt": "2024-02-15T23:59:59Z",
-                  "total": 250000,
-                  "currencyCode": "USD",
-                  "status": "unpaid",
-                  "lineItems": [
-                    {
-                      "description": "Line haul from Chicago to New York",
-                      "category": "lineHaul",
-                      "total": 200000,
-                      "code": "LH001",
-                      "unitCount": 1,
-                      "unitPrice": 200000,
-                      "unitOfMeasure": "shipment",
-                      "weight": {
-                        "value": 15000,
-                        "unit": "lb"
-                      },
-                      "class": "70"
+              "example": {
+                "id": "507f1f77bcf86cd799439055",
+                "invoiceNumber": "INV-2024-001",
+                "updatedAtInMs": 1705399200123,
+                "loadNumbers": [
+                  "LOAD-12345",
+                  "LOAD-12346"
+                ],
+                "invoicedAt": "2024-01-15T10:30:00Z",
+                "dueAt": "2024-02-15T23:59:59Z",
+                "total": 250000,
+                "currencyCode": "USD",
+                "status": "unpaid",
+                "lineItems": [
+                  {
+                    "description": "Line haul from Chicago to New York",
+                    "category": "lineHaul",
+                    "total": 200000,
+                    "code": "LH001",
+                    "unitCount": 1,
+                    "unitPrice": 200000,
+                    "weight": {
+                      "value": 15000,
+                      "unit": "lb"
                     },
-                    {
-                      "description": "Fuel surcharge",
-                      "category": "fuelSurcharge",
-                      "total": 25000,
-                      "code": "FSC"
-                    }
-                  ],
-                  "parties": {
-                    "shipper": {
-                      "name": "ABC Manufacturing",
-                      "location": {
-                        "street": "123 Industrial Blvd",
-                        "city": "Chicago",
-                        "state": "IL",
-                        "zipcode": "60601",
-                        "countryCode": "US"
-                      }
-                    },
-                    "consignees": [
-                      {
-                        "name": "XYZ Distribution",
-                        "location": {
-                          "street": "456 Commerce St",
-                          "city": "New York",
-                          "state": "NY",
-                          "zipcode": "10001",
-                          "countryCode": "US"
-                        }
-                      }
-                    ],
-                    "billTo": {
-                      "name": "ABC Manufacturing",
-                      "location": {
-                        "street": "123 Industrial Blvd",
-                        "city": "Chicago",
-                        "state": "IL",
-                        "zipcode": "60601",
-                        "countryCode": "US"
-                      }
+                    "class": "CLASS_70"
+                  },
+                  {
+                    "description": "Fuel surcharge",
+                    "category": "fuelSurcharge",
+                    "total": 25000,
+                    "code": "FSC"
+                  }
+                ],
+                "parties": {
+                  "shipper": {
+                    "name": "ABC Manufacturing",
+                    "location": {
+                      "street": "123 Industrial Blvd",
+                      "city": "Chicago",
+                      "state": "IL",
+                      "zipcode": "60601",
+                      "countryCode": "US"
                     }
                   },
-                  "referenceNumbers": [
+                  "consignees": [
                     {
-                      "type": "BOL",
-                      "value": "BOL-12345"
-                    },
-                    {
-                      "type": "PO",
-                      "value": "PO-67890"
+                      "name": "XYZ Distribution",
+                      "location": {
+                        "street": "456 Commerce St",
+                        "city": "New York",
+                        "state": "NY",
+                        "zipcode": "10001",
+                        "countryCode": "US"
+                      }
                     }
                   ],
-                  "notes": [
-                    "Rush delivery requested"
-                  ]
-                }
-              ]
+                  "billTo": {
+                    "name": "ABC Manufacturing",
+                    "location": {
+                      "street": "123 Industrial Blvd",
+                      "city": "Chicago",
+                      "state": "IL",
+                      "zipcode": "60601",
+                      "countryCode": "US"
+                    }
+                  }
+                },
+                "referenceNumbers": [
+                  {
+                    "type": "BOL",
+                    "value": "BOL-12345"
+                  },
+                  {
+                    "type": "PO",
+                    "value": "PO-67890"
+                  }
+                ],
+                "notes": [
+                  "Rush delivery requested"
+                ]
+              }
             }
           }
         },
@@ -3164,7 +3249,7 @@
           "carrier-webhooks"
         ],
         "summary": "Tender Requested",
-        "description": "Webhook sent by Owlery to tender a carrier quote. The carrier already has the shipment details from the Rate Quote Requested webhook. Owlery sends the selected carrierQuoteId together with the Owlery loadNumber and revision 0. Return 200 OK to acknowledge receipt; this does not accept the tender. Accept or reject asynchronously through POST /api/ext/v1/tenders/accept or POST /api/ext/v1/tenders/reject, echoing loadNumber and revision. Owlery sends carrier-configured authentication headers; the carrier should use them to identify the shipper/account context.",
+        "description": "Webhook sent by Owlery to tender a carrier quote. The carrier already has the shipment details from the Rate Quote Requested webhook. Owlery sends the selected carrierQuoteId together with the Owlery loadNumber and revision 0. Return 200 OK to acknowledge receipt; this does not accept the tender. Accept or reject asynchronously through POST /api/ext/v1/tenders/accept or POST /api/ext/v1/tenders/reject, echoing loadNumber and revision. Owlery sends carrier-configured authentication headers; the carrier should use them to identify the shipper/account context. This payload has no test indicator; use `isTest` from the Rate Quote Requested webhook for the same quote.",
         "operationId": "carrierWebhookTenderRequested",
         "security": [
           {
@@ -5743,13 +5828,7 @@
           },
           "source": {
             "type": "string",
-            "enum": [
-              "NetSuite",
-              "WebIntegrated",
-              "SugarCRM",
-              "Doss"
-            ],
-            "description": "The system the order originates from."
+            "description": "The system the order originates from, such as NetSuite, Doss, SugarCRM or WebIntegrated. New sources can be added, so handle values you do not recognize."
           },
           "sourceId": {
             "type": "string",
@@ -5761,6 +5840,54 @@
               "$ref": "#/components/schemas/WebhookItem"
             },
             "description": "The items being shipped as part of the order."
+          }
+        }
+      },
+      "OrderSyncedWebhook": {
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "orderNumber",
+          "customer",
+          "isTest"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Owlery order ID."
+          },
+          "updatedAtInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Last update to this order. Unix timestamp in milliseconds. Omitted when unavailable.",
+            "example": 1776787200123
+          },
+          "source": {
+            "type": "string",
+            "description": "The system the order originates from, such as NetSuite, Doss, SugarCRM or WebIntegrated. New sources can be added, so handle values you do not recognize."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "The unique ID of the order from the source system."
+          },
+          "orderNumber": {
+            "type": "string",
+            "description": "The unique number of the order."
+          },
+          "customer": {
+            "type": "object",
+            "description": "The customer on the order. Use only the fields documented here; any others can change without notice.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Customer name."
+              }
+            }
+          },
+          "isTest": {
+            "type": "boolean",
+            "description": "Whether the order is a test order. Test orders are sent, so check this value."
           }
         }
       },
@@ -5785,12 +5912,14 @@
               "bottle",
               "bag",
               "pack",
+              "tray",
               "case",
               "carton",
               "pallet",
               "skid",
               "roll",
               "pail",
+              "drum",
               "tote",
               "kd",
               "poly"
@@ -5836,12 +5965,14 @@
               "bottle",
               "bag",
               "pack",
+              "tray",
               "case",
               "carton",
               "pallet",
               "skid",
               "roll",
               "pail",
+              "drum",
               "tote",
               "kd",
               "poly"
@@ -5851,10 +5982,6 @@
           "expirationDate": {
             "type": "string",
             "description": "The expiration date of the item."
-          },
-          "sourceId": {
-            "type": "string",
-            "description": "The unique identifier of the item from a source system."
           }
         }
       },
@@ -5889,7 +6016,7 @@
           "referenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/WebhookReferenceNumber"
             },
             "description": "Reference numbers associated with the tender."
           },
@@ -5900,7 +6027,10 @@
               "LTL",
               "PTL",
               "VLTL",
-              "IMDL"
+              "Consolidation",
+              "IMDL",
+              "STL",
+              "Unknown"
             ],
             "description": "Transportation mode."
           },
@@ -5911,12 +6041,14 @@
               "Reefer",
               "Flatbed",
               "Drayage",
-              "Tanker"
+              "Tanker",
+              "BoxTruck",
+              "Bulk"
             ],
             "description": "Equipment type."
           },
           "reeferSettings": {
-            "$ref": "#/components/schemas/ReeferSettings"
+            "$ref": "#/components/schemas/TenderWebhookReeferSettings"
           },
           "isTeamRate": {
             "type": "boolean",
@@ -5933,8 +6065,10 @@
           "shipmentMode": {
             "type": "string",
             "enum": [
-              "Normal",
-              "Expedited"
+              "Ocean",
+              "Air",
+              "Truck",
+              "Rail"
             ],
             "description": "Shipment mode."
           },
@@ -5983,12 +6117,12 @@
           "status": {
             "type": "string",
             "enum": [
-              "BOLCreated",
-              "CarrierSelected",
-              "Tendered",
-              "Accepted"
+              "bolCreated",
+              "carrierSelected",
+              "tendered",
+              "accepted"
             ],
-            "description": "Tender status."
+            "description": "Current status of the tender when the webhook is sent."
           },
           "updatedAtInMs": {
             "type": "number",
@@ -5996,7 +6130,7 @@
           },
           "updatedBy": {
             "type": "string",
-            "description": "Email address of the user who created the tender."
+            "description": "Owlery user ID of the quote creator."
           }
         }
       },
@@ -6014,15 +6148,7 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "lineHaul",
-              "fuelSurcharge",
-              "detention",
-              "lumper",
-              "discount",
-              "other"
-            ],
-            "description": "Category of the charge."
+            "description": "Owlery normalized charge code, such as lineHaul, fuelSurcharge or liftgate."
           },
           "total": {
             "type": "number",
@@ -6030,7 +6156,7 @@
           },
           "code": {
             "type": "string",
-            "description": "Charge code."
+            "description": "Owlery quote line item ID."
           },
           "unitCount": {
             "type": "number",
@@ -6039,6 +6165,55 @@
           "unitPrice": {
             "type": "number",
             "description": "Price per unit in cents."
+          }
+        }
+      },
+      "TenderWebhookReeferSettings": {
+        "type": "object",
+        "required": [
+          "unit"
+        ],
+        "properties": {
+          "minTemperature": {
+            "type": "number",
+            "description": "Minimum temperature set point."
+          },
+          "maxTemperature": {
+            "type": "number",
+            "description": "Maximum temperature set point."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "F",
+              "C"
+            ],
+            "description": "Temperature unit."
+          },
+          "sentryMode": {
+            "type": "string",
+            "enum": [
+              "Cycle",
+              "Continuous"
+            ],
+            "description": "Reefer sentry mode."
+          }
+        }
+      },
+      "WebhookReferenceNumber": {
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Reference type, such as PO, SO, BOL, Order or Quote. Existing reference meanings and letter case are preserved."
+          },
+          "value": {
+            "type": "string",
+            "description": "Reference value."
           }
         }
       },
@@ -6053,8 +6228,7 @@
             "description": "Name of the carrier/broker."
           },
           "address": {
-            "type": "string",
-            "description": "Full address of the carrier."
+            "$ref": "#/components/schemas/LocationViewModel"
           },
           "phone": {
             "type": "string",
@@ -6115,8 +6289,8 @@
           "type": {
             "type": "string",
             "enum": [
-              "Pickup",
-              "Dropoff"
+              "pickup",
+              "dropoff"
             ],
             "description": "Type of stop."
           },
@@ -6130,12 +6304,168 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
+              "type": "object",
+              "properties": {
+                "weight": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "unit"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "number"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "Owlery weight unit code, such as lb, kg, oz or metricTon."
+                    }
+                  }
+                },
+                "dimensions": {
+                  "type": "object",
+                  "required": [
+                    "length",
+                    "width",
+                    "height",
+                    "unit"
+                  ],
+                  "properties": {
+                    "length": {
+                      "type": "number"
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "in",
+                        "cm"
+                      ],
+                      "description": "Length unit."
+                    }
+                  }
+                },
+                "quantity": {
+                  "type": "object",
+                  "required": [
+                    "count",
+                    "unit"
+                  ],
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "Owlery quantity unit code, such as pallet, case or each."
+                    }
+                  }
+                },
+                "class": {
+                  "type": "string",
+                  "description": "Owlery freight class code, such as CLASS_50 or CLASS_77_5."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Item description."
+                },
+                "nmfcCode": {
+                  "type": "string",
+                  "description": "NMFC code."
+                },
+                "isStackable": {
+                  "type": "boolean",
+                  "description": "Whether the item can be stacked."
+                },
+                "isTurnable": {
+                  "type": "boolean",
+                  "description": "Whether the item can be turned."
+                },
+                "cargoValue": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Price"
+                    }
+                  ],
+                  "description": "Declared cargo value."
+                },
+                "contentQuantity": {
+                  "$ref": "#/components/schemas/TenderWebhookStop/properties/items/items/properties/quantity"
+                },
+                "orderItems": {
+                  "type": "array",
+                  "description": "Shipment line items retained from the quote, including their Owlery order/item IDs and source identifiers when available.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "inventoryItemId": {
+                        "type": "string"
+                      },
+                      "orderId": {
+                        "type": "string"
+                      },
+                      "sourceId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "bolItems": {
+                  "$ref": "#/components/schemas/TenderWebhookStop/properties/items/items/properties/orderItems"
+                },
+                "sourceOrderLoadItemId": {
+                  "type": "string",
+                  "description": "Owlery order pallet row ID, when quoted from an order pallet row."
+                }
+              },
+              "description": "Freight item from the quote stop. Existing shipment item and reference information is retained."
             },
             "description": "Freight items associated with this stop."
           },
           "dates": {
-            "$ref": "#/components/schemas/StopDatesViewModel"
+            "type": "object",
+            "properties": {
+              "orderDates": {
+                "type": "object",
+                "properties": {
+                  "startAt": {
+                    "type": "object",
+                    "required": [
+                      "tsInMs",
+                      "timeZone"
+                    ],
+                    "properties": {
+                      "tsInMs": {
+                        "type": "number",
+                        "description": "Unix timestamp in milliseconds."
+                      },
+                      "timeZone": {
+                        "type": "string",
+                        "description": "IANA time zone identifier."
+                      },
+                      "isDateOnly": {
+                        "type": "boolean",
+                        "description": "Whether this represents a date without a specific time."
+                      }
+                    }
+                  },
+                  "endAt": {
+                    "$ref": "#/components/schemas/TenderWebhookStop/properties/dates/properties/orderDates/properties/startAt"
+                  }
+                }
+              },
+              "appointmentDates": {
+                "$ref": "#/components/schemas/TenderWebhookStop/properties/dates/properties/orderDates"
+              }
+            }
           },
           "facilityProfile": {
             "$ref": "#/components/schemas/FacilityProfileViewModel"
@@ -6179,6 +6509,11 @@
           "dropoffSequenceNumber": {
             "type": "number",
             "description": "Zero-based sequence of the dropoff stop among dropoff stops only."
+          },
+          "dropOffStopIndex": {
+            "type": "number",
+            "deprecated": true,
+            "description": "Deprecated alias of dropoffStopIndex, retained for compatibility."
           }
         }
       },
@@ -7045,13 +7380,19 @@
       "InvoiceWebhook": {
         "type": "object",
         "required": [
+          "id",
           "invoiceNumber",
+          "loadNumbers",
           "total",
           "currencyCode",
           "status",
           "lineItems"
         ],
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Owlery invoice ID."
+          },
           "updatedAtInMs": {
             "type": "integer",
             "format": "int64",
@@ -7086,7 +7427,8 @@
             "enum": [
               "USD",
               "CAD",
-              "MXN"
+              "MXN",
+              "EUR"
             ],
             "description": "ISO currency code."
           },
@@ -7096,22 +7438,37 @@
               "unpaid",
               "paid"
             ],
-            "description": "Invoice status."
+            "description": "Payment status. Any status other than paid is sent as `unpaid`."
           },
           "lineItems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/InvoiceLineItem"
+              "$ref": "#/components/schemas/InvoiceWebhookLineItem"
             },
             "description": "Invoice line items."
           },
           "parties": {
-            "$ref": "#/components/schemas/InvoiceParties"
+            "type": "object",
+            "properties": {
+              "shipper": {
+                "$ref": "#/components/schemas/InvoiceWebhookParty"
+              },
+              "consignees": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InvoiceWebhookParty"
+                },
+                "description": "Consignee information."
+              },
+              "billTo": {
+                "$ref": "#/components/schemas/InvoiceWebhookParty"
+              }
+            }
           },
           "referenceNumbers": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReferenceNumber"
+              "$ref": "#/components/schemas/WebhookReferenceNumber"
             },
             "description": "Reference numbers."
           },
@@ -7121,6 +7478,115 @@
               "type": "string"
             },
             "description": "Additional notes."
+          },
+          "isTest": {
+            "type": "boolean",
+            "description": "Whether this is a test invoice. Test invoices are not sent, so this is `false` or omitted."
+          }
+        }
+      },
+      "InvoiceWebhookLineItem": {
+        "type": "object",
+        "required": [
+          "category",
+          "total",
+          "code"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Line item description."
+          },
+          "category": {
+            "type": "string",
+            "description": "Owlery normalized charge code, such as lineHaul, fuelSurcharge, detention, lumper or liftgate. New codes can be added, so handle values you do not recognize."
+          },
+          "total": {
+            "type": "number",
+            "description": "Total price for this line item in cents."
+          },
+          "code": {
+            "type": "string",
+            "description": "Carrier-specific code. Empty when the carrier does not provide one."
+          },
+          "unitCount": {
+            "type": "number",
+            "description": "Quantity."
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "Price per unit in cents."
+          },
+          "unitOfMeasure": {
+            "type": "string",
+            "enum": [
+              "each",
+              "bottle",
+              "bag",
+              "pack",
+              "tray",
+              "case",
+              "carton",
+              "pallet",
+              "skid",
+              "roll",
+              "pail",
+              "drum",
+              "tote",
+              "kd",
+              "poly"
+            ],
+            "description": "Unit of measure."
+          },
+          "weight": {
+            "$ref": "#/components/schemas/Weight"
+          },
+          "class": {
+            "type": "string",
+            "description": "Owlery freight class code, such as CLASS_50 or CLASS_77_5."
+          }
+        }
+      },
+      "InvoiceWebhookParty": {
+        "type": "object",
+        "required": [
+          "name",
+          "location"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Party name."
+          },
+          "location": {
+            "type": "object",
+            "required": [
+              "city",
+              "state",
+              "zipcode"
+            ],
+            "properties": {
+              "street": {
+                "type": "string",
+                "description": "Street address."
+              },
+              "city": {
+                "type": "string",
+                "description": "City name."
+              },
+              "state": {
+                "type": "string",
+                "description": "Two-letter state code."
+              },
+              "zipcode": {
+                "type": "string",
+                "description": "Postal code. Empty when unavailable."
+              },
+              "countryCode": {
+                "type": "string",
+                "description": "ISO-3166-1 Alpha-2 country code."
+              }
+            }
           }
         }
       },
@@ -7269,15 +7735,23 @@
       "DateTimeWithZone": {
         "type": "object",
         "required": [
+          "tsInMs",
           "dateTime",
           "timeZone",
           "isDateOnly"
         ],
         "properties": {
+          "tsInMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Unix timestamp in milliseconds. Use this instead of dateTime.",
+            "example": 1776758400000
+          },
           "dateTime": {
             "type": "string",
             "format": "date-time",
-            "description": "ISO8601 timestamp that can use any UTC offset, including Z (UTC), +05:30, or -07:00. The offset does not need to match timeZone. For example, 2026-04-21T08:00:00Z and 2026-04-21T01:00:00-07:00 represent the same instant. Use timeZone to interpret that instant in the stop's local time. When isDateOnly is true, use the calendar date in timeZone and ignore the time of day."
+            "description": "Deprecated: use `tsInMs`. ISO8601 timestamp that can use any UTC offset, including Z (UTC), +05:30, or -07:00. The offset does not need to match timeZone. For example, 2026-04-21T08:00:00Z and 2026-04-21T01:00:00-07:00 represent the same instant. Use timeZone to interpret that instant in the stop's local time. When isDateOnly is true, use the calendar date in timeZone and ignore the time of day.",
+            "deprecated": true
           },
           "timeZone": {
             "type": "string",
@@ -7470,13 +7944,14 @@
               "IMDL",
               "STL",
               "CarrierDecides",
+              "Parcel",
               "Unknown"
             ],
             "description": "Mode of transportation."
           },
           "status": {
             "type": "string",
-            "description": "Current status of the load."
+            "description": "Current status of the load, such as Open, Dispatched, InProgress, Delivered or Cancelled."
           },
           "stops": {
             "type": "array",
@@ -7497,7 +7972,7 @@
             "$ref": "#/components/schemas/BrokerProfile"
           },
           "carrierProfile": {
-            "$ref": "#/components/schemas/CarrierProfile"
+            "$ref": "#/components/schemas/LoadCarrierProfile"
           },
           "equipmentType": {
             "type": "string",
@@ -7648,7 +8123,7 @@
         "description": "Freight details recorded at this stop. Optional fields are omitted when unavailable. Weight is normalized to LB or KG; dimensions require all three measurements and a unit.",
         "properties": {
           "quantity": {
-            "$ref": "#/components/schemas/Quantity"
+            "$ref": "#/components/schemas/LoadFreightQuantity"
           },
           "weight": {
             "$ref": "#/components/schemas/ItemWeight"
@@ -7707,7 +8182,7 @@
           "contentQuantity": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Quantity"
+                "$ref": "#/components/schemas/LoadFreightQuantity"
               }
             ],
             "description": "Quantity of contents within the handling units."
@@ -7725,6 +8200,40 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "LoadFreightQuantity": {
+        "type": "object",
+        "required": [
+          "count",
+          "unit"
+        ],
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Quantity amount."
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "Each",
+              "Bottle",
+              "Bag",
+              "Pack",
+              "Tray",
+              "Case",
+              "Carton",
+              "Pallet",
+              "Skid",
+              "Roll",
+              "Pail",
+              "Drum",
+              "Tote",
+              "Kd",
+              "Poly"
+            ],
+            "description": "Quantity unit."
           }
         }
       },
@@ -7823,6 +8332,18 @@
           "scac": {
             "type": "string",
             "description": "Mode-specific SCAC code of the broker."
+          },
+          "mcNumber": {
+            "type": "string",
+            "description": "MC number."
+          },
+          "dotNumber": {
+            "type": "string",
+            "description": "DOT number."
+          },
+          "nscNumber": {
+            "type": "string",
+            "description": "Canadian NSC number."
           }
         }
       },
@@ -7839,6 +8360,34 @@
           "scac": {
             "type": "string",
             "description": "SCAC code of the carrier."
+          }
+        }
+      },
+      "LoadCarrierProfile": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the carrier."
+          },
+          "scac": {
+            "type": "string",
+            "description": "SCAC code of the carrier."
+          },
+          "mcNumber": {
+            "type": "string",
+            "description": "MC number."
+          },
+          "dotNumber": {
+            "type": "string",
+            "description": "DOT number."
+          },
+          "nscNumber": {
+            "type": "string",
+            "description": "Canadian NSC number."
           }
         }
       },
@@ -9566,13 +10115,6 @@
               "$ref": "#/components/schemas/CarrierWebhookStop"
             },
             "description": "Pickup and dropoff stops for the quote request."
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
-            },
-            "description": "Quote-level freight items, if not already provided on stops."
           }
         }
       },
@@ -9831,7 +10373,7 @@
             "$ref": "#/components/schemas/CarrierWebhookFacility"
           },
           "dates": {
-            "$ref": "#/components/schemas/DatePair"
+            "$ref": "#/components/schemas/CarrierWebhookDatePair"
           },
           "requirements": {
             "$ref": "#/components/schemas/StopRequirements"
@@ -9842,6 +10384,22 @@
               "$ref": "#/components/schemas/RateQuoteItem"
             },
             "description": "Items being shipped at this stop."
+          }
+        }
+      },
+      "CarrierWebhookDatePair": {
+        "type": "object",
+        "required": [
+          "startAt"
+        ],
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "description": "Start of the window. Local calendar date (`2026-06-01`) when no time is set, otherwise an ISO8601 timestamp with a UTC offset (`2026-06-01T08:00:00.000-05:00`)."
+          },
+          "endAt": {
+            "type": "string",
+            "description": "End of the window. Local calendar date (`2026-06-01`) when no time is set, otherwise an ISO8601 timestamp with a UTC offset (`2026-06-01T08:00:00.000-05:00`)."
           }
         }
       },
@@ -10078,7 +10636,7 @@
             "$ref": "#/components/schemas/CarrierTenderWebhookFacility"
           },
           "dates": {
-            "$ref": "#/components/schemas/DatePair"
+            "$ref": "#/components/schemas/CarrierWebhookDatePair"
           },
           "requirements": {
             "$ref": "#/components/schemas/StopRequirements"
@@ -10146,13 +10704,6 @@
               "$ref": "#/components/schemas/CarrierTenderWebhookStop"
             },
             "description": "Updated tender/load stops. Treat this as the current full stop list. Each stop includes its own `referenceNumbers` array; send an empty array when there are no stop-level reference numbers. Facility location must include street, city, state, zipcode, and countryCode."
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RateQuoteItem"
-            },
-            "description": "Updated tender/load freight items, if not already provided on stops."
           },
           "referenceNumbers": {
             "type": "array",
@@ -10284,21 +10835,7 @@
           "referenceNumbers": {
             "type": "array",
             "items": {
-              "type": "object",
-              "required": [
-                "type",
-                "value"
-              ],
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "description": "Reference type, such as PO, SO, BOL, Order or Quote. Existing reference meanings and letter case are preserved."
-                },
-                "value": {
-                  "type": "string",
-                  "description": "Reference value."
-                }
-              }
+              "$ref": "#/components/schemas/WebhookReferenceNumber"
             },
             "description": "Reference numbers associated with the tender."
           },
@@ -10324,45 +10861,13 @@
               "Flatbed",
               "Drayage",
               "Tanker",
-              "BoxTruck"
+              "BoxTruck",
+              "Bulk"
             ],
             "description": "Equipment type."
           },
           "reeferSettings": {
-            "type": "object",
-            "required": [
-              "unit"
-            ],
-            "properties": {
-              "minTemperature": {
-                "type": "number",
-                "description": "Minimum temperature set point."
-              },
-              "maxTemperature": {
-                "type": "number",
-                "description": "Maximum temperature set point."
-              },
-              "unit": {
-                "type": "string",
-                "enum": [
-                  "F",
-                  "C"
-                ],
-                "description": "Temperature unit."
-              },
-              "preCoolTemperature": {
-                "type": "number",
-                "description": "Optional pre-cool temperature."
-              },
-              "sentryMode": {
-                "type": "string",
-                "enum": [
-                  "Cycle",
-                  "Continuous"
-                ],
-                "description": "Reefer sentry mode."
-              }
-            }
+            "$ref": "#/components/schemas/TenderWebhookReeferSettings"
           },
           "isTeamRate": {
             "type": "boolean",
@@ -10389,245 +10894,14 @@
           "stops": {
             "type": "array",
             "items": {
-              "type": "object",
-              "required": [
-                "index",
-                "type",
-                "orders"
-              ],
-              "properties": {
-                "index": {
-                  "type": "number",
-                  "description": "Zero-based stop index from the rate quote route."
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "pickup",
-                    "dropoff"
-                  ],
-                  "description": "Type of stop."
-                },
-                "orders": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TenderWebhookOrder"
-                  },
-                  "description": "Order numbers associated with this stop."
-                },
-                "items": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "weight": {
-                        "type": "object",
-                        "required": [
-                          "value",
-                          "unit"
-                        ],
-                        "properties": {
-                          "value": {
-                            "type": "number"
-                          },
-                          "unit": {
-                            "type": "string",
-                            "description": "Owlery weight unit code, such as lb, kg, oz or metricTon."
-                          }
-                        }
-                      },
-                      "dimensions": {
-                        "type": "object",
-                        "required": [
-                          "length",
-                          "width",
-                          "height",
-                          "unit"
-                        ],
-                        "properties": {
-                          "length": {
-                            "type": "number"
-                          },
-                          "width": {
-                            "type": "number"
-                          },
-                          "height": {
-                            "type": "number"
-                          },
-                          "unit": {
-                            "type": "string",
-                            "enum": [
-                              "in",
-                              "cm"
-                            ],
-                            "description": "Length unit."
-                          }
-                        }
-                      },
-                      "quantity": {
-                        "type": "object",
-                        "required": [
-                          "count",
-                          "unit"
-                        ],
-                        "properties": {
-                          "count": {
-                            "type": "number"
-                          },
-                          "unit": {
-                            "type": "string",
-                            "description": "Owlery quantity unit code, such as pallet, case or each."
-                          }
-                        }
-                      },
-                      "class": {
-                        "type": "string",
-                        "description": "Owlery freight class code, such as CLASS_50 or CLASS_77_5."
-                      },
-                      "description": {
-                        "type": "string",
-                        "description": "Item description."
-                      },
-                      "nmfcCode": {
-                        "type": "string",
-                        "description": "NMFC code."
-                      },
-                      "isStackable": {
-                        "type": "boolean",
-                        "description": "Whether the item can be stacked."
-                      },
-                      "isTurnable": {
-                        "type": "boolean",
-                        "description": "Whether the item can be turned."
-                      },
-                      "cargoValue": {
-                        "allOf": [
-                          {
-                            "$ref": "#/components/schemas/Price"
-                          }
-                        ],
-                        "description": "Declared cargo value."
-                      },
-                      "contentQuantity": {
-                        "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/items/items/properties/quantity"
-                      },
-                      "orderItems": {
-                        "type": "array",
-                        "description": "Shipment line items retained from the quote, including their Owlery order/item IDs and source identifiers when available.",
-                        "items": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "inventoryItemId": {
-                              "type": "string"
-                            },
-                            "orderId": {
-                              "type": "string"
-                            },
-                            "sourceId": {
-                              "type": "string"
-                            }
-                          }
-                        }
-                      },
-                      "bolItems": {
-                        "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/items/items/properties/orderItems"
-                      },
-                      "sourceOrderLoadItemId": {
-                        "type": "string",
-                        "description": "Owlery order pallet row ID, when quoted from an order pallet row."
-                      }
-                    },
-                    "description": "Freight item from the quote stop. Existing shipment item and reference information is retained."
-                  },
-                  "description": "Freight items associated with this stop."
-                },
-                "dates": {
-                  "type": "object",
-                  "properties": {
-                    "orderDates": {
-                      "type": "object",
-                      "properties": {
-                        "startAt": {
-                          "type": "object",
-                          "required": [
-                            "tsInMs",
-                            "timeZone"
-                          ],
-                          "properties": {
-                            "tsInMs": {
-                              "type": "number",
-                              "description": "Unix timestamp in milliseconds."
-                            },
-                            "timeZone": {
-                              "type": "string",
-                              "description": "IANA time zone identifier."
-                            },
-                            "isDateOnly": {
-                              "type": "boolean",
-                              "description": "Whether this represents a date without a specific time."
-                            }
-                          }
-                        },
-                        "endAt": {
-                          "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/dates/properties/orderDates/properties/startAt"
-                        }
-                      }
-                    },
-                    "estimatedDates": {
-                      "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/dates/properties/orderDates"
-                    },
-                    "appointmentDates": {
-                      "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/dates/properties/orderDates"
-                    },
-                    "actualDates": {
-                      "$ref": "#/components/schemas/QuoteWriteBackWebhookMessage/properties/stops/items/properties/dates/properties/orderDates"
-                    }
-                  }
-                },
-                "facilityProfile": {
-                  "$ref": "#/components/schemas/FacilityProfileViewModel"
-                }
-              }
+              "$ref": "#/components/schemas/TenderWebhookStop"
             },
             "description": "Array of tender stops with zero-based route index, facility/date information, freight items, and associated order numbers."
           },
           "orders": {
             "type": "array",
             "items": {
-              "type": "object",
-              "required": [
-                "orderNumber"
-              ],
-              "properties": {
-                "orderNumber": {
-                  "type": "string",
-                  "description": "Order number associated with the tender."
-                },
-                "pickupStopIndex": {
-                  "type": "number",
-                  "description": "Zero-based index of the route stop where this order is picked up."
-                },
-                "dropoffStopIndex": {
-                  "type": "number",
-                  "description": "Zero-based index of the route stop where this order is dropped off."
-                },
-                "pickupSequenceNumber": {
-                  "type": "number",
-                  "description": "Zero-based sequence of the pickup stop among pickup stops only."
-                },
-                "dropoffSequenceNumber": {
-                  "type": "number",
-                  "description": "Zero-based sequence of the dropoff stop among dropoff stops only."
-                },
-                "dropOffStopIndex": {
-                  "type": "number",
-                  "deprecated": true,
-                  "description": "Deprecated alias of dropoffStopIndex, retained for compatibility."
-                }
-              }
+              "$ref": "#/components/schemas/TenderWebhookOrderStopMapping"
             },
             "description": "Eligible parent-order mapping to pickup/dropoff route stops and zero-based stop-type sequence numbers. Uses the same order eligibility as freight recording."
           },
@@ -10652,75 +10926,12 @@
           "lineItems": {
             "type": "array",
             "items": {
-              "type": "object",
-              "required": [
-                "category",
-                "total",
-                "code"
-              ],
-              "properties": {
-                "description": {
-                  "type": "string",
-                  "description": "Description of the charge."
-                },
-                "category": {
-                  "type": "string",
-                  "description": "Owlery normalized charge code, such as lineHaul, fuelSurcharge or liftgate."
-                },
-                "total": {
-                  "type": "number",
-                  "description": "Total amount in cents."
-                },
-                "code": {
-                  "type": "string",
-                  "description": "Owlery quote line item ID."
-                },
-                "unitCount": {
-                  "type": "number",
-                  "description": "Quantity."
-                },
-                "unitPrice": {
-                  "type": "number",
-                  "description": "Price per unit in cents."
-                }
-              }
+              "$ref": "#/components/schemas/TenderWebhookLineItem"
             },
             "description": "Breakdown of charges."
           },
           "broker": {
-            "type": "object",
-            "required": [
-              "name"
-            ],
-            "properties": {
-              "name": {
-                "type": "string",
-                "description": "Name of the carrier/broker."
-              },
-              "address": {
-                "$ref": "#/components/schemas/LocationViewModel"
-              },
-              "phone": {
-                "type": "string",
-                "description": "Phone number in E.164 format."
-              },
-              "email": {
-                "type": "string",
-                "description": "Email address."
-              },
-              "mcNumber": {
-                "type": "string",
-                "description": "MC number."
-              },
-              "dotNumber": {
-                "type": "string",
-                "description": "DOT number."
-              },
-              "scac": {
-                "type": "string",
-                "description": "SCAC code."
-              }
-            }
+            "$ref": "#/components/schemas/TenderWebhookBrokerProfile"
           },
           "status": {
             "type": "string",
